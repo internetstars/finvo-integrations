@@ -11,6 +11,7 @@ const distDir = path.join(moduleRoot, 'dist');
 const outputZip = path.join(distDir, `${moduleSlug}.zip`);
 
 const requiredFiles = [
+  '.htaccess',
   'finvo.php',
   'index.php',
   'logo.png',

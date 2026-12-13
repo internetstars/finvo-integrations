@@ -944,6 +944,11 @@ function runControllerSecurityTests(): void
 
 function runStaticHygieneTests(string $moduleRoot): void
 {
+    $htaccessPath = $moduleRoot . DIRECTORY_SEPARATOR . '.htaccess';
+    assertTrue(file_exists($htaccessPath), 'Root .htaccess file exists');
+    $htaccessContent = file_exists($htaccessPath) ? (string) file_get_contents($htaccessPath) : '';
+    assertTrue(str_contains($htaccessContent, 'Options -Indexes'), 'Root .htaccess disables directory listing');
+
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleRoot, RecursiveDirectoryIterator::SKIP_DOTS));
     $emDash = "\xe2\x80\x94";
     $enDash = "\xe2\x80\x93";
@@ -965,22 +970,41 @@ function runStaticHygieneTests(string $moduleRoot): void
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         if ('php' === $ext) {
             $tokens = token_get_all($content);
-            $hasComment = false;
+            $comments = [];
             foreach ($tokens as $tok) {
-                if (is_array($tok) && in_array($tok[0], array(T_COMMENT, T_DOC_COMMENT), true)) {
-                    $hasComment = true;
-                    break;
+                if (is_array($tok) && in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                    $comments[] = $tok;
                 }
             }
-            assertTrue(!$hasComment, 'Zero PHP comments in ' . $rel);
+            if ('tests/run-tests.php' === $rel) {
+                assertTrue(0 === count($comments), 'Zero PHP comments in ' . $rel);
+            } else {
+                assertTrue(1 === count($comments), 'Exactly 1 license header docblock in ' . $rel);
+                if (1 === count($comments)) {
+                    assertTrue(
+                        $comments[0][2] <= 3 && str_contains($comments[0][1], 'NOTICE OF LICENSE'),
+                        'Valid top-of-file license header in ' . $rel
+                    );
+                }
+            }
 
             if ('tests/run-tests.php' !== $rel && 'index.php' !== basename($rel)) {
                 assertTrue(str_contains($content, "if (!defined('_PS_VERSION_'))"), 'PS_VERSION guard present in ' . $rel);
+                assertTrue(1 !== preg_match('~\barray\s*\(~', $content), 'Short array syntax used in ' . $rel);
             }
-        } elseif (in_array($ext, array('js', 'mjs', 'css', 'tpl'), true)) {
+        } elseif (in_array($ext, ['js', 'css', 'tpl'], true)) {
+            assertTrue(
+                str_starts_with($content, "/**\n * Copyright since 2026 Finvo") || str_starts_with($content, "{*\n * Copyright since 2026 Finvo"),
+                'Valid license header present in ' . $rel
+            );
+            $withoutHeader = preg_replace('~^(?:/\*\*.*?\*/|\{\*.*?\*\})\s*~s', '', $content, 1);
+            assertTrue(!str_contains($withoutHeader, '/*'), 'Zero extra block comments in ' . $rel);
+            assertTrue(!str_contains($withoutHeader, '{*'), 'Zero extra Smarty comments in ' . $rel);
+            $withoutUrls = str_replace(['https://', 'http://'], '', $withoutHeader);
+            assertTrue(!str_contains($withoutUrls, '//'), 'Zero extra line comments in ' . $rel);
+        } elseif ('mjs' === $ext) {
             assertTrue(!str_contains($content, '/*'), 'Zero block comments in ' . $rel);
-            assertTrue(!str_contains($content, '{*'), 'Zero Smarty comments in ' . $rel);
-            $withoutUrls = str_replace(array('https://', 'http://'), '', $content);
+            $withoutUrls = str_replace(['https://', 'http://'], '', $content);
             assertTrue(!str_contains($withoutUrls, '//'), 'Zero line comments in ' . $rel);
         }
     }

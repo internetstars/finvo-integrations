@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -33,7 +47,7 @@ class FinvoPsSettings
 
     public static function getDefaults(): array
     {
-        return array(
+        return [
             self::KEY_API_URL => self::DEFAULT_API_URL,
             self::KEY_API_KEY => '',
             self::KEY_COMPANY_ID => '',
@@ -56,7 +70,7 @@ class FinvoPsSettings
             self::KEY_DEBUG_LOG => '0',
             self::KEY_REMOVE_DATA_ON_UNINSTALL => '0',
             self::KEY_DICTIONARIES => '',
-        );
+        ];
     }
 
     public static function installDefaults(): void
@@ -81,7 +95,7 @@ class FinvoPsSettings
         $default = null !== $fallback ? $fallback : ($defaults[$key] ?? '');
         $value = Configuration::get($key);
 
-        if (false === $value || null === $value) {
+        if (false === $value) {
             return $default;
         }
 
@@ -97,7 +111,7 @@ class FinvoPsSettings
     {
         $raw = strtolower(trim(self::get($key, $default ? '1' : '0')));
 
-        return in_array($raw, array('1', 'true', 'yes', 'on'), true);
+        return in_array($raw, ['1', 'true', 'yes', 'on'], true);
     }
 
     public static function getInt(string $key, int $default = 0): int
@@ -109,17 +123,17 @@ class FinvoPsSettings
     {
         $raw = trim(self::get(self::KEY_VAT_ORDER_STATE_IDS, ''));
         if ('' === $raw) {
-            return array();
+            return [];
         }
 
         if (str_starts_with($raw, '[')) {
             $decoded = json_decode($raw, true);
-            $items = is_array($decoded) ? $decoded : array();
+            $items = is_array($decoded) ? $decoded : [];
         } else {
             $items = explode(',', $raw);
         }
 
-        $ids = array();
+        $ids = [];
         foreach ($items as $item) {
             $id = (int) trim((string) $item);
             if ($id > 0 && !in_array($id, $ids, true)) {
@@ -132,7 +146,7 @@ class FinvoPsSettings
 
     public static function getAll(): array
     {
-        $result = array();
+        $result = [];
         foreach (array_keys(self::getDefaults()) as $key) {
             $result[$key] = self::get($key);
         }
@@ -155,7 +169,7 @@ class FinvoPsSettings
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = (string) ($parts['host'] ?? '');
 
-        return in_array($scheme, array('http', 'https'), true) && '' !== $host;
+        return in_array($scheme, ['http', 'https'], true) && '' !== $host;
     }
 
     public static function normalizeApiUrl(string $url): string
@@ -210,15 +224,15 @@ class FinvoPsSettings
 
     public static function getDictionaries(): array
     {
-        $empty = array(
+        $empty = [
             'company' => null,
-            'templates' => array(),
-            'bankAccounts' => array(),
-            'warehouses' => array(),
-            'numberingPatterns' => array(),
-            'vatRates' => array(),
+            'templates' => [],
+            'bankAccounts' => [],
+            'warehouses' => [],
+            'numberingPatterns' => [],
+            'vatRates' => [],
             'syncedAt' => '',
-        );
+        ];
 
         $raw = trim(self::get(self::KEY_DICTIONARIES, ''));
         if ('' === $raw) {
@@ -230,28 +244,28 @@ class FinvoPsSettings
             return $empty;
         }
 
-        return array(
+        return [
             'company' => isset($decoded['company']) && is_array($decoded['company']) ? $decoded['company'] : null,
-            'templates' => isset($decoded['templates']) && is_array($decoded['templates']) ? $decoded['templates'] : array(),
-            'bankAccounts' => isset($decoded['bankAccounts']) && is_array($decoded['bankAccounts']) ? $decoded['bankAccounts'] : array(),
-            'warehouses' => isset($decoded['warehouses']) && is_array($decoded['warehouses']) ? $decoded['warehouses'] : array(),
-            'numberingPatterns' => isset($decoded['numberingPatterns']) && is_array($decoded['numberingPatterns']) ? $decoded['numberingPatterns'] : array(),
-            'vatRates' => isset($decoded['vatRates']) && is_array($decoded['vatRates']) ? $decoded['vatRates'] : array(),
+            'templates' => isset($decoded['templates']) && is_array($decoded['templates']) ? $decoded['templates'] : [],
+            'bankAccounts' => isset($decoded['bankAccounts']) && is_array($decoded['bankAccounts']) ? $decoded['bankAccounts'] : [],
+            'warehouses' => isset($decoded['warehouses']) && is_array($decoded['warehouses']) ? $decoded['warehouses'] : [],
+            'numberingPatterns' => isset($decoded['numberingPatterns']) && is_array($decoded['numberingPatterns']) ? $decoded['numberingPatterns'] : [],
+            'vatRates' => isset($decoded['vatRates']) && is_array($decoded['vatRates']) ? $decoded['vatRates'] : [],
             'syncedAt' => (string) ($decoded['syncedAt'] ?? ''),
-        );
+        ];
     }
 
     public static function saveDictionaries(array $pingData): bool
     {
-        $payload = array(
+        $payload = [
             'company' => isset($pingData['company']) && is_array($pingData['company']) ? $pingData['company'] : null,
-            'templates' => isset($pingData['templates']) && is_array($pingData['templates']) ? array_values($pingData['templates']) : array(),
-            'bankAccounts' => isset($pingData['bankAccounts']) && is_array($pingData['bankAccounts']) ? array_values($pingData['bankAccounts']) : array(),
-            'warehouses' => isset($pingData['warehouses']) && is_array($pingData['warehouses']) ? array_values($pingData['warehouses']) : array(),
-            'numberingPatterns' => isset($pingData['numberingPatterns']) && is_array($pingData['numberingPatterns']) ? array_values($pingData['numberingPatterns']) : array(),
-            'vatRates' => isset($pingData['vatRates']) && is_array($pingData['vatRates']) ? array_values($pingData['vatRates']) : array(),
+            'templates' => isset($pingData['templates']) && is_array($pingData['templates']) ? array_values($pingData['templates']) : [],
+            'bankAccounts' => isset($pingData['bankAccounts']) && is_array($pingData['bankAccounts']) ? array_values($pingData['bankAccounts']) : [],
+            'warehouses' => isset($pingData['warehouses']) && is_array($pingData['warehouses']) ? array_values($pingData['warehouses']) : [],
+            'numberingPatterns' => isset($pingData['numberingPatterns']) && is_array($pingData['numberingPatterns']) ? array_values($pingData['numberingPatterns']) : [],
+            'vatRates' => isset($pingData['vatRates']) && is_array($pingData['vatRates']) ? array_values($pingData['vatRates']) : [],
             'syncedAt' => gmdate('c'),
-        );
+        ];
 
         $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (false === $encoded) {
@@ -263,7 +277,7 @@ class FinvoPsSettings
 
     public static function updateFromPost(?array $source = null): array
     {
-        $errors = array();
+        $errors = [];
 
         $read = static function (string $key, $default = '') use ($source) {
             if (null !== $source) {
@@ -278,7 +292,7 @@ class FinvoPsSettings
             $rawApiUrl = self::DEFAULT_API_URL;
         }
         if (!self::isValidUrl($rawApiUrl)) {
-            $errors[] = 'Nieprawidlowy adres URL API Finvo (wymagany protokół http lub https).';
+            $errors[] = 'Invalid Finvo API URL (http or https scheme required).';
         } else {
             self::set(self::KEY_API_URL, self::normalizeApiUrl($rawApiUrl));
         }
@@ -306,12 +320,12 @@ class FinvoPsSettings
         self::set(self::KEY_REFUND_ORDER_STATE_ID, (string) $refundStateId);
 
         $kind = strtoupper(trim((string) $read(self::KEY_DEFAULT_DOCUMENT_KIND, 'VAT')));
-        if (!in_array($kind, array('VAT', 'PROFORMA', 'RECEIPT'), true)) {
+        if (!in_array($kind, ['VAT', 'PROFORMA', 'RECEIPT'], true)) {
             $kind = 'VAT';
         }
         self::set(self::KEY_DEFAULT_DOCUMENT_KIND, $kind);
 
-        $boolKeys = array(
+        $boolKeys = [
             self::KEY_AUTO_CORRECTION_ON_SLIP,
             self::KEY_AUTO_SEND_KSEF,
             self::KEY_AUTO_SEND_EMAIL,
@@ -324,26 +338,26 @@ class FinvoPsSettings
             self::KEY_CUSTOMER_PDF_DOWNLOAD,
             self::KEY_DEBUG_LOG,
             self::KEY_REMOVE_DATA_ON_UNINSTALL,
-        );
+        ];
 
         foreach ($boolKeys as $boolKey) {
             $val = $read($boolKey, '0');
-            $boolVal = in_array(strtolower(trim((string) $val)), array('1', 'true', 'yes', 'on'), true);
+            $boolVal = in_array(strtolower(trim((string) $val)), ['1', 'true', 'yes', 'on'], true);
             self::set($boolKey, $boolVal ? '1' : '0');
         }
 
         self::set(self::KEY_TEMPLATE_ID, trim((string) $read(self::KEY_TEMPLATE_ID, '')));
         self::set(self::KEY_BANK_ACCOUNT_ID, trim((string) $read(self::KEY_BANK_ACCOUNT_ID, '')));
 
-        return array(
+        return [
             'ok' => 0 === count($errors),
             'errors' => $errors,
-        );
+        ];
     }
 
     private static function extractVatStateIdsFromPost(?array $source): array
     {
-        $ids = array();
+        $ids = [];
 
         $rawDirect = null !== $source
             ? ($source[self::KEY_VAT_ORDER_STATE_IDS] ?? null)

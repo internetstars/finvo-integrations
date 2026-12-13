@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -6,7 +20,7 @@ if (!defined('_PS_VERSION_')) {
 
 class FinvoPsNipValidator
 {
-    private const EU_PATTERNS = array(
+    private const EU_PATTERNS = [
         'AT' => '~^ATU\d{8}$~',
         'BE' => '~^BE0?\d{9,10}$~',
         'BG' => '~^BG\d{9,10}$~',
@@ -34,7 +48,7 @@ class FinvoPsNipValidator
         'SI' => '~^SI\d{8}$~',
         'SK' => '~^SK\d{10}$~',
         'XI' => '~^XI(?:\d{9}|\d{12}|GD\d{3}|HA\d{3})$~',
-    );
+    ];
 
     public static function normalize(string $raw): string
     {
@@ -59,10 +73,10 @@ class FinvoPsNipValidator
             return false;
         }
 
-        $weights = array(6, 5, 7, 2, 3, 4, 5, 6, 7);
+        $weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
         $sum = 0;
 
-        for ($i = 0; $i < 9; $i++) {
+        for ($i = 0; $i < 9; ++$i) {
             $sum += ((int) $normalized[$i]) * $weights[$i];
         }
 

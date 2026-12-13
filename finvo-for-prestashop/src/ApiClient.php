@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -15,7 +29,7 @@ class FinvoPsApiClient
         ?string $apiUrl = null,
         ?string $apiKey = null,
         ?string $companyId = null,
-        ?callable $transport = null
+        ?callable $transport = null,
     ) {
         $this->overrideApiUrl = null !== $apiUrl ? trim($apiUrl) : null;
         $this->overrideApiKey = null !== $apiKey ? trim($apiKey) : null;
@@ -42,14 +56,14 @@ class FinvoPsApiClient
     {
         $cleanId = trim($invoiceId);
         if ('' === $cleanId) {
-            return $this->errorResult('finvo_invalid_invoice_id', 'Brak identyfikatora faktury Finvo.', 400);
+            return $this->errorResult('finvo_invalid_invoice_id', 'Missing Finvo invoice identifier.', 400);
         }
 
         return $this->requestJson(
             'POST',
             'invoices/' . rawurlencode($cleanId) . '/ksef/send',
-            array('offlineMode' => $offlineMode),
-            30
+            ['offlineMode' => $offlineMode],
+            30,
         );
     }
 
@@ -57,7 +71,7 @@ class FinvoPsApiClient
     {
         $cleanId = trim($invoiceId);
         if ('' === $cleanId) {
-            return $this->errorResult('finvo_invalid_invoice_id', 'Brak identyfikatora faktury Finvo.', 400);
+            return $this->errorResult('finvo_invalid_invoice_id', 'Missing Finvo invoice identifier.', 400);
         }
 
         return $this->requestJson('GET', 'ksef/invoices/' . rawurlencode($cleanId) . '/status');
@@ -67,14 +81,14 @@ class FinvoPsApiClient
     {
         $cleanId = trim($invoiceId);
         if ('' === $cleanId) {
-            return $this->errorResult('finvo_invalid_invoice_id', 'Brak identyfikatora faktury Finvo.', 400);
+            return $this->errorResult('finvo_invalid_invoice_id', 'Missing Finvo invoice identifier.', 400);
         }
 
         return $this->requestJson(
             'POST',
             'invoices/' . rawurlencode($cleanId) . '/send_by_email',
-            new \stdClass(),
-            30
+            new stdClass(),
+            30,
         );
     }
 
@@ -82,7 +96,7 @@ class FinvoPsApiClient
     {
         $cleanId = trim($invoiceId);
         if ('' === $cleanId) {
-            return $this->errorResult('finvo_invalid_invoice_id', 'Brak identyfikatora faktury Finvo.', 400);
+            return $this->errorResult('finvo_invalid_invoice_id', 'Missing Finvo invoice identifier.', 400);
         }
 
         $credentials = $this->resolveCredentials();
@@ -103,7 +117,7 @@ class FinvoPsApiClient
 
         $statusCode = (int) ($response['status'] ?? 0);
         $body = (string) ($response['body'] ?? '');
-        $respHeaders = is_array($response['headers'] ?? null) ? $response['headers'] : array();
+        $respHeaders = is_array($response['headers'] ?? null) ? $response['headers'] : [];
         $contentType = (string) ($respHeaders['content-type'] ?? '');
 
         if ($statusCode < 200 || $statusCode >= 300) {
@@ -119,19 +133,19 @@ class FinvoPsApiClient
         if ('' === $body || (!$isPdfMagic && !$isPdfMime)) {
             $this->logError('Invalid PDF payload from Finvo API', $credentials['api_key']);
 
-            return $this->errorResult('finvo_invalid_pdf', 'API Finvo nie zwrocilo prawidlowego pliku PDF.', 502);
+            return $this->errorResult('finvo_invalid_pdf', 'Finvo API did not return a valid PDF file.', 502);
         }
 
         $disposition = (string) ($respHeaders['content-disposition'] ?? '');
         $filename = $this->extractPdfFilename($disposition, $cleanId);
 
-        return array(
+        return [
             'ok' => true,
             'status' => $statusCode,
             'body' => $body,
             'filename' => $filename,
             'content_type' => 'application/pdf',
-        );
+        ];
     }
 
     public static function normalizeBaseUrl(string $apiUrl): string
@@ -156,10 +170,10 @@ class FinvoPsApiClient
         $headers = $this->buildHeaders($credentials['api_key'], $credentials['company_id'], 'application/json');
         $encodedBody = null;
 
-        if (null !== $body && !in_array($upperMethod, array('GET', 'HEAD'), true)) {
+        if (null !== $body && !in_array($upperMethod, ['GET', 'HEAD'], true)) {
             $encoded = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if (false === $encoded) {
-                return $this->errorResult('finvo_json_encode_error', 'Nie udalo sie zakodowac danych zadania JSON.', 400);
+                return $this->errorResult('finvo_json_encode_error', 'Failed to encode JSON request payload.', 400);
             }
             $headers[] = 'Content-Type: application/json; charset=utf-8';
             $encodedBody = $encoded;
@@ -174,7 +188,7 @@ class FinvoPsApiClient
 
         $statusCode = (int) ($response['status'] ?? 0);
         $rawBody = (string) ($response['body'] ?? '');
-        $decoded = '' !== trim($rawBody) ? json_decode($rawBody, true) : array();
+        $decoded = '' !== trim($rawBody) ? json_decode($rawBody, true) : [];
 
         if ($statusCode < 200 || $statusCode >= 300) {
             $message = $this->extractErrorMessage($rawBody, $statusCode, is_array($decoded) ? $decoded : null);
@@ -184,22 +198,22 @@ class FinvoPsApiClient
                 'finvo_api_error_' . $statusCode,
                 $message,
                 $statusCode,
-                is_array($decoded) ? $decoded : null
+                is_array($decoded) ? $decoded : null,
             );
         }
 
         if ('' === trim($rawBody)) {
-            return array(
+            return [
                 'ok' => true,
                 'status' => $statusCode,
-                'data' => array(),
-            );
+                'data' => [],
+            ];
         }
 
         if (!is_array($decoded)) {
             $this->logError('Invalid JSON response from Finvo API (' . $upperMethod . ' ' . $path . ')', $credentials['api_key']);
 
-            return $this->errorResult('finvo_invalid_json', 'Nieprawidlowa odpowiedz JSON z API Finvo.', $statusCode);
+            return $this->errorResult('finvo_invalid_json', 'Invalid JSON response from Finvo API.', $statusCode);
         }
 
         $data = $decoded;
@@ -207,11 +221,11 @@ class FinvoPsApiClient
             $data = $decoded['data'];
         }
 
-        return array(
+        return [
             'ok' => true,
             'status' => $statusCode,
             'data' => $data,
-        );
+        ];
     }
 
     private function resolveCredentials(): array
@@ -227,19 +241,19 @@ class FinvoPsApiClient
             : trim(FinvoPsSettings::get(FinvoPsSettings::KEY_COMPANY_ID, ''));
 
         if ('' === $apiKey) {
-            return $this->errorResult('finvo_missing_api_key', 'Brak skonfigurowanego klucza API Finvo.', 400);
+            return $this->errorResult('finvo_missing_api_key', 'Finvo API key is not configured.', 400);
         }
 
         if (!FinvoPsSettings::isValidUrl($rawUrl)) {
-            return $this->errorResult('finvo_invalid_api_url', 'Nieprawidlowy adres URL API Finvo.', 400);
+            return $this->errorResult('finvo_invalid_api_url', 'Invalid Finvo API URL.', 400);
         }
 
-        return array(
+        return [
             'ok' => true,
             'api_url' => self::normalizeBaseUrl($rawUrl),
             'api_key' => $apiKey,
             'company_id' => $companyId,
-        );
+        ];
     }
 
     private function buildUrl(string $baseUrl, string $path): string
@@ -249,11 +263,11 @@ class FinvoPsApiClient
 
     private function buildHeaders(string $apiKey, string $companyId, string $accept): array
     {
-        $headers = array(
+        $headers = [
             'X-API-Key: ' . $apiKey,
             'Accept: ' . $accept,
             'User-Agent: FinvoPrestaShop/1.0.0',
-        );
+        ];
 
         if ('' !== $companyId) {
             $headers[] = 'X-Company-Id: ' . $companyId;
@@ -269,16 +283,16 @@ class FinvoPsApiClient
         }
 
         if (!function_exists('curl_init')) {
-            return array('status' => 0, 'headers' => array(), 'body' => '', 'error' => 'Brak rozszerzenia cURL w PHP.');
+            return ['status' => 0, 'headers' => [], 'body' => '', 'error' => 'PHP cURL extension is not available.'];
         }
 
         $ch = curl_init($url);
         if (false === $ch) {
-            return array('status' => 0, 'headers' => array(), 'body' => '', 'error' => 'Nie udalo sie zainicjalizowac polaczenia cURL.');
+            return ['status' => 0, 'headers' => [], 'body' => '', 'error' => 'Failed to initialize cURL connection.'];
         }
 
-        $responseHeaders = array();
-        $options = array(
+        $responseHeaders = [];
+        $options = [
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
@@ -296,9 +310,9 @@ class FinvoPsApiClient
 
                 return $len;
             },
-        );
+        ];
 
-        if (null !== $body && !in_array($method, array('GET', 'HEAD'), true)) {
+        if (null !== $body && !in_array($method, ['GET', 'HEAD'], true)) {
             $options[CURLOPT_POSTFIELDS] = $body;
         }
 
@@ -309,20 +323,20 @@ class FinvoPsApiClient
         curl_close($ch);
 
         if (false === $rawBody) {
-            return array(
+            return [
                 'status' => $statusCode,
                 'headers' => $responseHeaders,
                 'body' => '',
-                'error' => '' !== $curlErr ? $curlErr : 'Nieznany blad polaczenia cURL.',
-            );
+                'error' => '' !== $curlErr ? $curlErr : 'Unknown cURL connection error.',
+            ];
         }
 
-        return array(
+        return [
             'status' => $statusCode,
             'headers' => $responseHeaders,
             'body' => (string) $rawBody,
             'error' => null,
-        );
+        ];
     }
 
     private function extractErrorMessage(string $rawBody, int $statusCode, ?array $decoded): string
@@ -345,7 +359,7 @@ class FinvoPsApiClient
             return substr($trimmed, 0, 300);
         }
 
-        return 'Blad komunikacji z API Finvo (HTTP ' . $statusCode . ').';
+        return 'Finvo API communication error (HTTP ' . $statusCode . ').';
     }
 
     private function extractPdfFilename(string $disposition, string $fallbackId): string
@@ -360,18 +374,18 @@ class FinvoPsApiClient
 
         $safeId = preg_replace('~[^A-Za-z0-9._\-]+~', '_', $fallbackId);
 
-        return 'faktura-' . (is_string($safeId) && '' !== $safeId ? $safeId : 'finvo') . '.pdf';
+        return 'invoice-' . (is_string($safeId) && '' !== $safeId ? $safeId : 'finvo') . '.pdf';
     }
 
     private function errorResult(string $code, string $message, int $status, ?array $body = null): array
     {
-        return array(
+        return [
             'ok' => false,
             'code' => $code,
             'error' => $message,
             'status' => $status,
             'body' => $body,
-        );
+        ];
     }
 
     private function logError(string $message, string $apiKey): void

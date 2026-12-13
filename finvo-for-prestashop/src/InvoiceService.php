@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -62,37 +76,37 @@ class FinvoPsInvoiceService
     public function issueInvoiceForOrder(int $orderId, ?string $kind = null, bool $force = false): array
     {
         if ($orderId <= 0) {
-            return $this->error('finvo_invalid_order', 'Nieprawidlowy identyfikator zamowienia.');
+            return $this->error('finvo_invalid_order', 'Invalid order identifier.');
         }
 
         if (!FinvoPsSettings::isConfigured()) {
-            return $this->error('finvo_not_configured', 'Modul Finvo nie jest skonfigurowany.');
+            return $this->error('finvo_not_configured', 'The Finvo module is not configured.');
         }
 
         $order = new Order($orderId);
         if (!Validate::isLoadedObject($order)) {
-            return $this->error('finvo_order_not_found', 'Nie znaleziono zamowienia PrestaShop.');
+            return $this->error('finvo_order_not_found', 'PrestaShop order not found.');
         }
 
         $targetKind = strtoupper(trim($kind ?? FinvoPsSettings::get(FinvoPsSettings::KEY_DEFAULT_DOCUMENT_KIND, 'VAT')));
-        if (!in_array($targetKind, array('VAT', 'PROFORMA', 'RECEIPT'), true)) {
+        if (!in_array($targetKind, ['VAT', 'PROFORMA', 'RECEIPT'], true)) {
             $targetKind = 'VAT';
         }
 
         $invoiceAddress = new Address((int) $order->id_address_invoice);
         if (!Validate::isLoadedObject($invoiceAddress)) {
-            return $this->error('finvo_missing_address', 'Brak adresu rozliczeniowego dla zamowienia.');
+            return $this->error('finvo_missing_address', 'Missing billing address for the order.');
         }
 
         if (!$force && FinvoPsSettings::getBool(FinvoPsSettings::KEY_ISSUE_ONLY_IF_NIP, false)) {
             $countryIso = class_exists('Country') ? (string) Country::getIsoById((int) $invoiceAddress->id_country) : 'PL';
             $nip = FinvoPsOrderMapper::extractNip($invoiceAddress, $countryIso ?: 'PL');
             if ('' === $nip) {
-                return array(
+                return [
                     'ok' => true,
                     'skipped' => true,
                     'reason' => 'missing_nip',
-                );
+                ];
             }
         }
 
@@ -100,31 +114,31 @@ class FinvoPsInvoiceService
         if ('PROFORMA' === $targetKind) {
             $existingProformaId = trim((string) ($existing['proforma_id'] ?? ''));
             if (!$force && '' !== $existingProformaId) {
-                return array(
+                return [
                     'ok' => true,
                     'skipped' => true,
                     'idempotentReplay' => true,
                     'id' => $existingProformaId,
                     'number' => (string) ($existing['proforma_number'] ?? ''),
                     'kind' => 'PROFORMA',
-                );
+                ];
             }
         } else {
             $existingInvoiceId = trim((string) ($existing['invoice_id'] ?? ''));
             if (!$force && '' !== $existingInvoiceId) {
-                return array(
+                return [
                     'ok' => true,
                     'skipped' => true,
                     'idempotentReplay' => true,
                     'id' => $existingInvoiceId,
                     'number' => (string) ($existing['invoice_number'] ?? ''),
                     'kind' => (string) ($existing['invoice_kind'] ?? $targetKind),
-                );
+                ];
             }
         }
 
         $deliveryAddress = null;
-        $deliveryAddressId = (int) ($order->id_address_delivery ?? 0);
+        $deliveryAddressId = (int) $order->id_address_delivery;
         if ($deliveryAddressId > 0) {
             $candidate = new Address($deliveryAddressId);
             if (Validate::isLoadedObject($candidate)) {
@@ -132,10 +146,10 @@ class FinvoPsInvoiceService
             }
         }
 
-        $customer = new Customer((int) ($order->id_customer ?? 0));
-        $currency = new Currency((int) ($order->id_currency ?? 0));
+        $customer = new Customer((int) $order->id_customer);
+        $currency = new Currency((int) $order->id_currency);
         $carrier = null;
-        $carrierId = (int) ($order->id_carrier ?? 0);
+        $carrierId = (int) $order->id_carrier;
         if ($carrierId > 0) {
             $candidateCarrier = new Carrier($carrierId);
             if (Validate::isLoadedObject($candidateCarrier)) {
@@ -145,9 +159,9 @@ class FinvoPsInvoiceService
 
         $orderDetails = method_exists($order, 'getOrderDetailList')
             ? (array) $order->getOrderDetailList()
-            : (method_exists($order, 'getProducts') ? (array) $order->getProducts() : array());
+            : (method_exists($order, 'getProducts') ? (array) $order->getProducts() : []);
 
-        $extraOptions = array();
+        $extraOptions = [];
         if ('PROFORMA' !== $targetKind && !empty($existing['proforma_id'])) {
             $extraOptions['fromInvoiceId'] = (string) $existing['proforma_id'];
         }
@@ -161,15 +175,15 @@ class FinvoPsInvoiceService
             $carrier,
             $orderDetails,
             $targetKind,
-            $extraOptions
+            $extraOptions,
         );
 
         $response = $this->apiClient->createOrderInvoice($payload);
         if (!$response['ok']) {
-            FinvoPsRepository::upsert($orderId, array(
+            FinvoPsRepository::upsert($orderId, [
                 'id_shop' => (int) ($order->id_shop ?? 1),
-                'last_error' => (string) ($response['error'] ?? 'Nieznany blad API Finvo.'),
-            ));
+                'last_error' => (string) ($response['error'] ?? 'Unknown Finvo API error.'),
+            ]);
 
             return $response;
         }
@@ -184,10 +198,10 @@ class FinvoPsInvoiceService
         $ksefStatus = trim((string) ($data['ksefStatus'] ?? ($invoiceNode['ksefStatus'] ?? '')));
         $isReplay = !empty($data['idempotentReplay']) || !empty($data['idempotent']);
 
-        $fields = array(
+        $fields = [
             'id_shop' => (int) ($order->id_shop ?? 1),
             'last_error' => null,
-        );
+        ];
 
         if ('PROFORMA' === $targetKind) {
             $fields['proforma_id'] = $invoiceId;
@@ -220,7 +234,7 @@ class FinvoPsInvoiceService
             }
         }
 
-        return array(
+        return [
             'ok' => true,
             'id' => $invoiceId,
             'number' => $invoiceNumber,
@@ -231,50 +245,50 @@ class FinvoPsInvoiceService
             'idempotentReplay' => $isReplay,
             'ksefResult' => $ksefResult,
             'emailResult' => $emailResult,
-        );
+        ];
     }
 
     public function issueCorrectionForSlip(int $orderId, int $orderSlipId, bool $force = false): array
     {
         if ($orderId <= 0 || $orderSlipId <= 0) {
-            return $this->error('finvo_invalid_slip', 'Nieprawidlowy identyfikator zamowienia lub korekty.');
+            return $this->error('finvo_invalid_slip', 'Invalid order or credit slip identifier.');
         }
 
         if (!FinvoPsSettings::isConfigured()) {
-            return $this->error('finvo_not_configured', 'Modul Finvo nie jest skonfigurowany.');
+            return $this->error('finvo_not_configured', 'The Finvo module is not configured.');
         }
 
         $order = new Order($orderId);
         if (!Validate::isLoadedObject($order)) {
-            return $this->error('finvo_order_not_found', 'Nie znaleziono zamowienia PrestaShop.');
+            return $this->error('finvo_order_not_found', 'PrestaShop order not found.');
         }
 
         $orderSlip = new OrderSlip($orderSlipId);
         if (!Validate::isLoadedObject($orderSlip) || (int) $orderSlip->id_order !== $orderId) {
-            return $this->error('finvo_slip_not_found', 'Nie znaleziono korekty PrestaShop dla tego zamowienia.');
+            return $this->error('finvo_slip_not_found', 'PrestaShop credit slip not found for this order.');
         }
 
         $existingCorrections = FinvoPsRepository::getCorrections($orderId);
         if (!$force) {
             foreach ($existingCorrections as $existing) {
                 if ((int) ($existing['slipId'] ?? 0) === $orderSlipId && '' !== trim((string) ($existing['correctionId'] ?? ''))) {
-                    return array(
+                    return [
                         'ok' => true,
                         'skipped' => true,
                         'idempotentReplay' => true,
                         'id' => (string) $existing['correctionId'],
                         'number' => (string) ($existing['number'] ?? ''),
-                    );
+                    ];
                 }
             }
         }
 
         $slipDetails = method_exists($orderSlip, 'getOrderSlipDetails')
             ? (array) $orderSlip->getOrderSlipDetails((int) $orderSlip->id)
-            : array();
+            : [];
         $orderDetails = method_exists($order, 'getOrderDetailList')
             ? (array) $order->getOrderDetailList()
-            : (method_exists($order, 'getProducts') ? (array) $order->getProducts() : array());
+            : (method_exists($order, 'getProducts') ? (array) $order->getProducts() : []);
 
         $doc = FinvoPsRepository::findByOrderId($orderId);
         $originalInvoiceId = null !== $doc && !empty($doc['invoice_id']) ? (string) $doc['invoice_id'] : null;
@@ -284,15 +298,15 @@ class FinvoPsInvoiceService
             $orderSlip,
             $slipDetails,
             $orderDetails,
-            $originalInvoiceId
+            $originalInvoiceId,
         );
 
         $response = $this->apiClient->createOrderRefund($payload);
         if (!$response['ok']) {
-            FinvoPsRepository::upsert($orderId, array(
+            FinvoPsRepository::upsert($orderId, [
                 'id_shop' => (int) ($order->id_shop ?? 1),
-                'last_error' => (string) ($response['error'] ?? 'Nieznany blad korekty Finvo.'),
-            ));
+                'last_error' => (string) ($response['error'] ?? 'Unknown Finvo correction error.'),
+            ]);
 
             return $response;
         }
@@ -303,52 +317,52 @@ class FinvoPsInvoiceService
         $correctionNumber = trim((string) ($data['number'] ?? ($invoiceNode['number'] ?? '')));
         $isReplay = !empty($data['idempotentReplay']) || !empty($data['idempotent']);
 
-        FinvoPsRepository::addCorrection($orderId, array(
+        FinvoPsRepository::addCorrection($orderId, [
             'slipId' => $orderSlipId,
             'externalRefundId' => (string) $orderSlipId,
             'correctionId' => $correctionId,
             'number' => $correctionNumber,
             'createdAt' => gmdate('c'),
-        ));
+        ]);
 
         if (!$isReplay && '' !== $correctionId && FinvoPsSettings::getBool(FinvoPsSettings::KEY_AUTO_SEND_KSEF, false)) {
             $this->apiClient->sendToKsef($correctionId);
         }
 
-        return array(
+        return [
             'ok' => true,
             'id' => $correctionId,
             'number' => $correctionNumber,
             'idempotentReplay' => $isReplay,
-        );
+        ];
     }
 
     public function issueFullCorrectionForOrder(int $orderId, bool $force = false): array
     {
         if ($orderId <= 0) {
-            return $this->error('finvo_invalid_order', 'Nieprawidlowy identyfikator zamowienia.');
+            return $this->error('finvo_invalid_order', 'Invalid order identifier.');
         }
 
         if (!FinvoPsSettings::isConfigured()) {
-            return $this->error('finvo_not_configured', 'Modul Finvo nie jest skonfigurowany.');
+            return $this->error('finvo_not_configured', 'The Finvo module is not configured.');
         }
 
         $order = new Order($orderId);
         if (!Validate::isLoadedObject($order)) {
-            return $this->error('finvo_order_not_found', 'Nie znaleziono zamowienia PrestaShop.');
+            return $this->error('finvo_order_not_found', 'PrestaShop order not found.');
         }
 
         $externalRefundId = 'order-state-' . $orderId;
         if (!$force) {
             foreach (FinvoPsRepository::getCorrections($orderId) as $existing) {
                 if ((string) ($existing['externalRefundId'] ?? '') === $externalRefundId && '' !== trim((string) ($existing['correctionId'] ?? ''))) {
-                    return array(
+                    return [
                         'ok' => true,
                         'skipped' => true,
                         'idempotentReplay' => true,
                         'id' => (string) $existing['correctionId'],
                         'number' => (string) ($existing['number'] ?? ''),
-                    );
+                    ];
                 }
             }
         }
@@ -356,33 +370,33 @@ class FinvoPsInvoiceService
         $doc = FinvoPsRepository::findByOrderId($orderId);
         $originalInvoiceId = null !== $doc && !empty($doc['invoice_id']) ? (string) $doc['invoice_id'] : null;
         if (null === $originalInvoiceId) {
-            return array(
+            return [
                 'ok' => true,
                 'skipped' => true,
                 'reason' => 'missing_original_invoice',
-            );
+            ];
         }
 
-        $orderRef = trim((string) ($order->reference ?? ''));
+        $orderRef = trim((string) $order->reference);
         $label = '' !== $orderRef ? $orderRef : '#' . $orderId;
 
-        $payload = array(
+        $payload = [
             'externalSource' => 'prestashop',
             'externalOrderId' => (string) $orderId,
             'externalRefundId' => $externalRefundId,
             'originalInvoiceId' => $originalInvoiceId,
             'isFullRefund' => true,
-            'reason' => 'Pelna korekta zamowienia ' . $label . ' (zmiana statusu PrestaShop)',
+            'reason' => 'Full order refund ' . $label . ' (PrestaShop order status change)',
             'issueDate' => gmdate('Y-m-d'),
-            'refundedItems' => array(),
-        );
+            'refundedItems' => [],
+        ];
 
         $response = $this->apiClient->createOrderRefund($payload);
         if (!$response['ok']) {
-            FinvoPsRepository::upsert($orderId, array(
+            FinvoPsRepository::upsert($orderId, [
                 'id_shop' => (int) ($order->id_shop ?? 1),
-                'last_error' => (string) ($response['error'] ?? 'Nieznany blad korekty Finvo.'),
-            ));
+                'last_error' => (string) ($response['error'] ?? 'Unknown Finvo correction error.'),
+            ]);
 
             return $response;
         }
@@ -393,24 +407,24 @@ class FinvoPsInvoiceService
         $correctionNumber = trim((string) ($data['number'] ?? ($invoiceNode['number'] ?? '')));
         $isReplay = !empty($data['idempotentReplay']) || !empty($data['idempotent']);
 
-        FinvoPsRepository::addCorrection($orderId, array(
+        FinvoPsRepository::addCorrection($orderId, [
             'slipId' => 0,
             'externalRefundId' => $externalRefundId,
             'correctionId' => $correctionId,
             'number' => $correctionNumber,
             'createdAt' => gmdate('c'),
-        ));
+        ]);
 
         if (!$isReplay && '' !== $correctionId && FinvoPsSettings::getBool(FinvoPsSettings::KEY_AUTO_SEND_KSEF, false)) {
             $this->apiClient->sendToKsef($correctionId);
         }
 
-        return array(
+        return [
             'ok' => true,
             'id' => $correctionId,
             'number' => $correctionNumber,
             'idempotentReplay' => $isReplay,
-        );
+        ];
     }
 
     public function sendOrderToKsef(int $orderId, ?string $invoiceId = null): array
@@ -423,9 +437,9 @@ class FinvoPsInvoiceService
         $targetId = $resolvedId['invoice_id'];
         $response = $this->apiClient->sendToKsef($targetId, false);
         if (!$response['ok']) {
-            FinvoPsRepository::upsert($orderId, array(
-                'last_error' => (string) ($response['error'] ?? 'Nie udalo sie wyslac faktury do KSeF.'),
-            ));
+            FinvoPsRepository::upsert($orderId, [
+                'last_error' => (string) ($response['error'] ?? 'Failed to send invoice to KSeF.'),
+            ]);
 
             return $response;
         }
@@ -434,21 +448,21 @@ class FinvoPsInvoiceService
         $ksefNumber = trim((string) ($data['ksefNumber'] ?? ($data['ksef_number'] ?? '')));
         $ksefStatus = trim((string) ($data['status'] ?? ($data['ksefStatus'] ?? 'SENT')));
 
-        $update = array(
+        $update = [
             'ksef_status' => '' !== $ksefStatus ? $ksefStatus : 'SENT',
             'last_error' => null,
-        );
+        ];
         if ('' !== $ksefNumber) {
             $update['ksef_number'] = $ksefNumber;
         }
         FinvoPsRepository::upsert($orderId, $update);
 
-        return array(
+        return [
             'ok' => true,
             'invoiceId' => $targetId,
             'ksefNumber' => $ksefNumber,
             'ksefStatus' => $update['ksef_status'],
-        );
+        ];
     }
 
     public function refreshKsefStatus(int $orderId, ?string $invoiceId = null): array
@@ -468,7 +482,7 @@ class FinvoPsInvoiceService
         $ksefNumber = trim((string) ($data['ksefNumber'] ?? ($data['ksef_number'] ?? '')));
         $ksefStatus = trim((string) ($data['status'] ?? ($data['ksefStatus'] ?? '')));
 
-        $update = array('last_error' => null);
+        $update = ['last_error' => null];
         if ('' !== $ksefNumber) {
             $update['ksef_number'] = $ksefNumber;
         }
@@ -477,12 +491,12 @@ class FinvoPsInvoiceService
         }
         FinvoPsRepository::upsert($orderId, $update);
 
-        return array(
+        return [
             'ok' => true,
             'invoiceId' => $targetId,
             'ksefNumber' => $ksefNumber,
             'ksefStatus' => $ksefStatus,
-        );
+        ];
     }
 
     public function sendOrderEmail(int $orderId, ?string $invoiceId = null): array
@@ -495,26 +509,26 @@ class FinvoPsInvoiceService
         $targetId = $resolvedId['invoice_id'];
         $response = $this->apiClient->sendByEmail($targetId);
         if (!$response['ok']) {
-            FinvoPsRepository::upsert($orderId, array(
-                'last_error' => (string) ($response['error'] ?? 'Nie udalo sie wyslac e-maila z faktura.'),
-            ));
+            FinvoPsRepository::upsert($orderId, [
+                'last_error' => (string) ($response['error'] ?? 'Failed to send invoice e-mail.'),
+            ]);
 
             return $response;
         }
 
-        FinvoPsRepository::upsert($orderId, array('last_error' => null));
+        FinvoPsRepository::upsert($orderId, ['last_error' => null]);
 
-        return array(
+        return [
             'ok' => true,
             'invoiceId' => $targetId,
             'data' => $response['data'],
-        );
+        ];
     }
 
     private function resolveOwnedInvoiceId(int $orderId, ?string $invoiceId): array
     {
         if ($orderId <= 0) {
-            return $this->error('finvo_invalid_order', 'Nieprawidlowy identyfikator zamowienia.');
+            return $this->error('finvo_invalid_order', 'Invalid order identifier.');
         }
 
         $doc = FinvoPsRepository::findByOrderId($orderId);
@@ -525,25 +539,25 @@ class FinvoPsInvoiceService
         }
 
         if ('' === $candidate) {
-            return $this->error('finvo_missing_invoice', 'Brak wystawionej faktury Finvo dla tego zamowienia.');
+            return $this->error('finvo_missing_invoice', 'No Finvo invoice has been issued for this order.');
         }
 
         if (!FinvoPsRepository::orderOwnsInvoiceId($orderId, $candidate)) {
-            return $this->error('finvo_forbidden_invoice', 'Podana faktura nie nalezy do tego zamowienia.');
+            return $this->error('finvo_forbidden_invoice', 'The requested invoice does not belong to this order.');
         }
 
-        return array(
+        return [
             'ok' => true,
             'invoice_id' => $candidate,
-        );
+        ];
     }
 
     private function error(string $code, string $message): array
     {
-        return array(
+        return [
             'ok' => false,
             'code' => $code,
             'error' => $message,
-        );
+        ];
     }
 }

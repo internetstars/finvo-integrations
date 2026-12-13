@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -35,39 +49,39 @@ class AdminFinvoAjaxController extends ModuleAdminController
     {
         $employee = $this->context->employee ?? null;
         if (!is_object($employee) || !Validate::isLoadedObject($employee) || !$employee->isLoggedBack()) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 403,
-                'error' => 'Brak aktywnej sesji administratora PrestaShop.',
-            );
+                'error' => 'Active PrestaShop administrator session required.',
+            ];
         }
 
         if (!$this->access('edit')) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 403,
-                'error' => 'Brak uprawnien do zarzadzania modulem Finvo.',
-            );
+                'error' => 'Insufficient permissions to manage the Finvo module.',
+            ];
         }
 
         $providedToken = trim((string) Tools::getValue('token', ''));
         $expectedToken = trim((string) Tools::getAdminTokenLite('AdminFinvoAjax'));
 
         if ('' === $providedToken || '' === $expectedToken || !hash_equals($expectedToken, $providedToken)) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 403,
-                'error' => 'Nieprawidlowy token bezpieczenstwa CSRF.',
-            );
+                'error' => 'Invalid CSRF security token.',
+            ];
         }
 
-        return array('ok' => true, 'status' => 200);
+        return ['ok' => true, 'status' => 200];
     }
 
     public function handleAction(
         string $action,
         ?FinvoPsInvoiceService $invoiceService = null,
-        ?callable $clientFactory = null
+        ?callable $clientFactory = null,
     ): array {
         $auth = $this->authorizeRequest();
         if (!$auth['ok']) {
@@ -76,7 +90,7 @@ class AdminFinvoAjaxController extends ModuleAdminController
 
         $cleanAction = trim($action);
         if ('' === $cleanAction) {
-            return array('ok' => false, 'status' => 400, 'error' => 'Nie okreslono akcji.');
+            return ['ok' => false, 'status' => 400, 'error' => 'Action parameter is missing.'];
         }
 
         $service = $invoiceService ?? new FinvoPsInvoiceService();
@@ -87,7 +101,7 @@ class AdminFinvoAjaxController extends ModuleAdminController
 
         $orderId = (int) Tools::getValue('id_order', 0);
         if ($orderId <= 0) {
-            return array('ok' => false, 'status' => 400, 'error' => 'Nieprawidlowy identyfikator zamowienia.');
+            return ['ok' => false, 'status' => 400, 'error' => 'Invalid order identifier.'];
         }
 
         if ('issueInvoice' === $cleanAction) {
@@ -123,7 +137,7 @@ class AdminFinvoAjaxController extends ModuleAdminController
             return $this->processDownloadPdf($orderId, $service);
         }
 
-        return array('ok' => false, 'status' => 400, 'error' => 'Nieznana akcja Finvo.');
+        return ['ok' => false, 'status' => 400, 'error' => 'Unknown Finvo action.'];
     }
 
     private function processTestConnection(?callable $clientFactory): array
@@ -134,11 +148,11 @@ class AdminFinvoAjaxController extends ModuleAdminController
         }
 
         if (!FinvoPsSettings::isValidUrl($rawUrl)) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 400,
-                'error' => 'Nieprawidlowy adres URL API Finvo.',
-            );
+                'error' => 'Invalid Finvo API URL.',
+            ];
         }
 
         $apiUrl = FinvoPsSettings::normalizeApiUrl($rawUrl);
@@ -150,11 +164,11 @@ class AdminFinvoAjaxController extends ModuleAdminController
         }
 
         if ('' === $apiKey) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 400,
-                'error' => 'Podaj klucz API Finvo przed testem polaczenia.',
-            );
+                'error' => 'Please provide a Finvo API key before testing the connection.',
+            ];
         }
 
         $rawCompanyId = Tools::getValue('company_id', null);
@@ -168,19 +182,19 @@ class AdminFinvoAjaxController extends ModuleAdminController
 
         $ping = $client->ping();
         if (!$ping['ok']) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => (int) ($ping['status'] ?? 502) ?: 502,
-                'error' => (string) ($ping['error'] ?? 'Nie udalo sie polaczyc z API Finvo.'),
-            );
+                'error' => (string) ($ping['error'] ?? 'Could not connect to the Finvo API.'),
+            ];
         }
 
-        $data = is_array($ping['data'] ?? null) ? $ping['data'] : array();
+        $data = is_array($ping['data'] ?? null) ? $ping['data'] : [];
         FinvoPsSettings::saveDictionaries($data);
 
         $dictionaries = FinvoPsSettings::getDictionaries();
 
-        return array(
+        return [
             'ok' => true,
             'status' => 200,
             'company' => $dictionaries['company'],
@@ -188,7 +202,7 @@ class AdminFinvoAjaxController extends ModuleAdminController
             'bankAccounts' => $dictionaries['bankAccounts'],
             'warehouses' => $dictionaries['warehouses'],
             'syncedAt' => $dictionaries['syncedAt'],
-        );
+        ];
     }
 
     private function processDownloadPdf(int $orderId, FinvoPsInvoiceService $service): array
@@ -200,38 +214,38 @@ class AdminFinvoAjaxController extends ModuleAdminController
         }
 
         if ('' === $invoiceId) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 404,
-                'error' => 'Brak wystawionego dokumentu Finvo dla tego zamowienia.',
-            );
+                'error' => 'No Finvo document has been issued for this order.',
+            ];
         }
 
         if (!FinvoPsRepository::orderOwnsInvoiceId($orderId, $invoiceId)) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => 403,
-                'error' => 'Podany dokument nie nalezy do tego zamowienia.',
-            );
+                'error' => 'The requested document does not belong to this order.',
+            ];
         }
 
         $pdf = $service->getApiClient()->downloadInvoicePdf($invoiceId);
         if (!$pdf['ok']) {
-            return array(
+            return [
                 'ok' => false,
                 'status' => (int) ($pdf['status'] ?? 502) ?: 502,
-                'error' => (string) ($pdf['error'] ?? 'Nie udalo sie pobrac pliku PDF.'),
-            );
+                'error' => (string) ($pdf['error'] ?? 'Failed to download the PDF file.'),
+            ];
         }
 
-        return array(
+        return [
             'ok' => true,
             'status' => 200,
             'pdf' => true,
             'body' => $pdf['body'],
             'filename' => $pdf['filename'],
             'content_type' => 'application/pdf',
-        );
+        ];
     }
 
     private function normalizeServiceResult(array $res): array
@@ -261,7 +275,7 @@ class AdminFinvoAjaxController extends ModuleAdminController
         }
 
         if (!empty($result['pdf'])) {
-            $filename = str_replace(array('"', "\r", "\n"), '', (string) ($result['filename'] ?? 'faktura.pdf'));
+            $filename = str_replace(['"', "\r", "\n"], '', (string) ($result['filename'] ?? 'invoice.pdf'));
             if (!headers_sent()) {
                 header('Content-Type: application/pdf');
                 header('Content-Disposition: attachment; filename="' . $filename . '"');

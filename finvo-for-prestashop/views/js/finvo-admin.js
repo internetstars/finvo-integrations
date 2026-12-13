@@ -1,3 +1,18 @@
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
+
 (function () {
   'use strict';
 
@@ -32,7 +47,7 @@
         try {
           parsed = JSON.parse(text);
         } catch (err) {
-          parsed = { ok: false, error: text || 'Nieprawidlowa odpowiedz serwera.' };
+          parsed = { ok: false, error: text || 'Invalid server response.' };
         }
         return parsed;
       });
@@ -55,7 +70,7 @@
       var companyIdInput = document.getElementById('FINVO_COMPANY_ID');
 
       btn.disabled = true;
-      showFeedback(feedback, true, 'Trwa testowanie polaczenia i pobieranie slownikow...');
+      showFeedback(feedback, true, 'Testing connection and fetching dictionaries...');
 
       postForm(ajaxUrl, {
         ajax: '1',
@@ -67,23 +82,23 @@
       }).then(function (res) {
         btn.disabled = false;
         if (!res || !res.ok) {
-          showFeedback(feedback, false, (res && res.error) ? res.error : 'Blad polaczenia z API Finvo.');
+          showFeedback(feedback, false, (res && res.error) ? res.error : 'Finvo API connection error.');
           return;
         }
-        var companyName = (res.company && res.company.name) ? res.company.name : 'Firma Finvo';
+        var companyName = (res.company && res.company.name) ? res.company.name : 'Finvo Company';
         var tplCount = Array.isArray(res.templates) ? res.templates.length : 0;
         var bankCount = Array.isArray(res.bankAccounts) ? res.bankAccounts.length : 0;
         showFeedback(
           feedback,
           true,
-          'Polaczono z: ' + companyName + '. Pobrano szablony: ' + tplCount + ', rachunki: ' + bankCount + '. Odswiezanie...'
+          'Connected to: ' + companyName + '. Fetched templates: ' + tplCount + ', bank accounts: ' + bankCount + '. Reloading...'
         );
         window.setTimeout(function () {
           window.location.reload();
         }, 700);
       }).catch(function (err) {
         btn.disabled = false;
-        showFeedback(feedback, false, err && err.message ? err.message : 'Blad sieci.');
+        showFeedback(feedback, false, err && err.message ? err.message : 'Network error.');
       });
     });
   }
@@ -106,7 +121,7 @@
         var invoiceId = button.dataset.invoiceId || '';
 
         button.disabled = true;
-        showFeedback(feedback, true, 'Przetwarzanie zadania w Finvo...');
+        showFeedback(feedback, true, 'Processing request in Finvo...');
 
         postForm(ajaxUrl, {
           ajax: '1',
@@ -118,16 +133,16 @@
         }).then(function (res) {
           button.disabled = false;
           if (!res || !res.ok) {
-            showFeedback(feedback, false, (res && res.error) ? res.error : 'Operacja nie powiodla sie.');
+            showFeedback(feedback, false, (res && res.error) ? res.error : 'Operation failed.');
             return;
           }
-          showFeedback(feedback, true, 'Operacja zakonczona pomyslnie. Odswiezanie...');
+          showFeedback(feedback, true, 'Operation completed successfully. Reloading...');
           window.setTimeout(function () {
             window.location.reload();
           }, 500);
         }).catch(function (err) {
           button.disabled = false;
-          showFeedback(feedback, false, err && err.message ? err.message : 'Blad komunikacji.');
+          showFeedback(feedback, false, err && err.message ? err.message : 'Communication error.');
         });
       });
     });

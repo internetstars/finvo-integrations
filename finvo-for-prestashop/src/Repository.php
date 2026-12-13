@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -8,7 +22,7 @@ class FinvoPsRepository
 {
     public const TABLE = 'finvo_order_document';
 
-    private const ALLOWED_STRING_FIELDS = array(
+    private const ALLOWED_STRING_FIELDS = [
         'invoice_id',
         'invoice_number',
         'invoice_kind',
@@ -19,7 +33,7 @@ class FinvoPsRepository
         'ksef_status',
         'corrections_json',
         'last_error',
-    );
+    ];
 
     public static function createTable(): bool
     {
@@ -81,7 +95,7 @@ class FinvoPsRepository
         }
 
         $now = gmdate('Y-m-d H:i:s');
-        $data = array();
+        $data = [];
 
         if (isset($fields['id_shop'])) {
             $data['id_shop'] = max(1, (int) $fields['id_shop']);
@@ -103,7 +117,7 @@ class FinvoPsRepository
                 $data,
                 '`id_order` = ' . $cleanOrderId,
                 0,
-                true
+                true,
             );
         }
 
@@ -120,10 +134,10 @@ class FinvoPsRepository
     {
         $row = self::findByOrderId($orderId);
         if (null === $row) {
-            return array();
+            return [];
         }
 
-        return is_array($row['corrections'] ?? null) ? $row['corrections'] : array();
+        return is_array($row['corrections'] ?? null) ? $row['corrections'] : [];
     }
 
     public static function addCorrection(int $orderId, array $correction): bool
@@ -163,10 +177,10 @@ class FinvoPsRepository
             return false;
         }
 
-        return self::upsert($cleanOrderId, array(
+        return self::upsert($cleanOrderId, [
             'corrections_json' => $encoded,
             'last_error' => null,
-        ));
+        ]);
     }
 
     public static function orderOwnsInvoiceId(int $orderId, string $invoiceId): bool
@@ -189,7 +203,7 @@ class FinvoPsRepository
             return true;
         }
 
-        foreach ($row['corrections'] ?? array() as $correction) {
+        foreach ($row['corrections'] ?? [] as $correction) {
             if (!is_array($correction)) {
                 continue;
             }
@@ -206,11 +220,11 @@ class FinvoPsRepository
     {
         $trimmed = trim($raw);
         if ('' === $trimmed) {
-            return array();
+            return [];
         }
 
         $decoded = json_decode($trimmed, true);
 
-        return is_array($decoded) ? array_values($decoded) : array();
+        return is_array($decoded) ? array_values($decoded) : [];
     }
 }

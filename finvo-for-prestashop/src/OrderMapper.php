@@ -1,4 +1,18 @@
 <?php
+/**
+ * Copyright since 2026 Finvo
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the GNU General Public License (GPL 2.0)
+ * that is bundled with this package in the file LICENSE.
+ * It is also available through the world-wide-web at this URL:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @author    Finvo <support@finvo.pl>
+ * @copyright Since 2026 Finvo
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License (GPL 2.0)
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -6,13 +20,13 @@ if (!defined('_PS_VERSION_')) {
 
 class FinvoPsOrderMapper
 {
-    private const EU_COUNTRIES_EXCEPT_PL = array(
+    private const EU_COUNTRIES_EXCEPT_PL = [
         'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'GR', 'ES',
         'FI', 'FR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL',
         'PT', 'RO', 'SE', 'SI', 'SK',
-    );
+    ];
 
-    private const PL_STANDARD_RATES = array(23, 8, 5, 0);
+    private const PL_STANDARD_RATES = [23, 8, 5, 0];
 
     public static function extractNip(object $invoiceAddress, string $countryIso = 'PL'): string
     {
@@ -48,10 +62,10 @@ class FinvoPsOrderMapper
         ?object $carrier,
         array $orderDetails,
         string $kind = 'VAT',
-        array $extraOptions = array()
+        array $extraOptions = [],
     ): array {
         $targetKind = strtoupper(trim($kind));
-        if (!in_array($targetKind, array('VAT', 'PROFORMA', 'RECEIPT'), true)) {
+        if (!in_array($targetKind, ['VAT', 'PROFORMA', 'RECEIPT'], true)) {
             $targetKind = 'VAT';
         }
 
@@ -63,7 +77,7 @@ class FinvoPsOrderMapper
         $buyerCompany = $this->cleanString($invoiceAddress->company ?? ($customer->company ?? ''));
         $buyerName = '' !== $buyerCompany
             ? $buyerCompany
-            : ('' !== trim($buyerFirst . ' ' . $buyerLast) ? trim($buyerFirst . ' ' . $buyerLast) : 'Klient detaliczny');
+            : ('' !== trim($buyerFirst . ' ' . $buyerLast) ? trim($buyerFirst . ' ' . $buyerLast) : 'Retail customer');
 
         $buyerStreet = trim($this->cleanString($invoiceAddress->address1 ?? '') . ' ' . $this->cleanString($invoiceAddress->address2 ?? ''));
         $buyerPhone = $this->cleanString($invoiceAddress->phone ?? '');
@@ -71,11 +85,11 @@ class FinvoPsOrderMapper
             $buyerPhone = $this->cleanString($invoiceAddress->phone_mobile ?? '');
         }
 
-        $buyer = array(
+        $buyer = [
             'name' => $buyerName,
             'country' => $buyerCountry,
             'isCompany' => '' !== $taxNo || '' !== $buyerCompany,
-        );
+        ];
 
         if ('' !== $buyerFirst) {
             $buyer['firstName'] = $buyerFirst;
@@ -133,12 +147,12 @@ class FinvoPsOrderMapper
                     || $delName !== $buyerName;
 
                 if ($differs) {
-                    $recipient = array(
+                    $recipient = [
                         'name' => $delName,
                         'street' => $delStreet,
                         'city' => $delCity,
                         'country' => $deliveryCountry,
-                    );
+                    ];
                     if ('' !== $delFirst) {
                         $recipient['firstName'] = $delFirst;
                     }
@@ -156,7 +170,7 @@ class FinvoPsOrderMapper
         $autoDetectOss = FinvoPsSettings::getBool(FinvoPsSettings::KEY_AUTO_DETECT_OSS, true);
         $isEuB2c = in_array($destCountry, self::EU_COUNTRIES_EXCEPT_PL, true) && '' === $taxNo;
 
-        $items = array();
+        $items = [];
         foreach ($orderDetails as $row) {
             $items[] = $this->mapOrderDetailRow($row, $isEuB2c);
         }
@@ -169,12 +183,12 @@ class FinvoPsOrderMapper
             $priceGross = $shipIncl > 0 ? $shipIncl : $this->round2($shipExcl * (1 + $shipRate / 100));
             $priceNet = $shipExcl > 0 ? $shipExcl : $this->round2($priceGross / (1 + $shipRate / 100));
             $carrierName = null !== $carrier ? $this->cleanString($carrier->name ?? '') : '';
-            $shipping = array(
-                'name' => '' !== $carrierName ? $carrierName : 'Koszt dostawy',
+            $shipping = [
+                'name' => '' !== $carrierName ? $carrierName : 'Shipping cost',
                 'priceGross' => $priceGross,
                 'priceNet' => $priceNet,
                 'tax' => $shipRate,
-            );
+            ];
         }
 
         $discountIncl = $this->round2(max(0.0, (float) ($order->total_discounts_tax_incl ?? ($order->total_discounts ?? 0))));
@@ -195,12 +209,12 @@ class FinvoPsOrderMapper
             $currencyIso = 'PLN';
         }
 
-        $options = array(
+        $options = [
             'autoCreateClient' => FinvoPsSettings::getBool(FinvoPsSettings::KEY_AUTO_CREATE_CLIENT, true),
             'autoMatchProductsBySku' => FinvoPsSettings::getBool(FinvoPsSettings::KEY_AUTO_MATCH_SKU, true),
             'b2cWithoutNipAsFp' => FinvoPsSettings::getBool(FinvoPsSettings::KEY_B2C_WITHOUT_NIP_AS_FP, true),
             'deductWarehouseStock' => FinvoPsSettings::getBool(FinvoPsSettings::KEY_DEDUCT_WAREHOUSE_STOCK, false),
-        );
+        ];
 
         $templateId = trim(FinvoPsSettings::get(FinvoPsSettings::KEY_TEMPLATE_ID, ''));
         if ('' !== $templateId) {
@@ -214,7 +228,7 @@ class FinvoPsOrderMapper
         $orderRef = trim((string) ($order->reference ?? ''));
         $orderId = (int) ($order->id ?? 0);
 
-        $payload = array(
+        $payload = [
             'externalSource' => 'prestashop',
             'externalId' => (string) $orderId,
             'externalOrderNumber' => '' !== $orderRef ? $orderRef : '#' . $orderId,
@@ -229,7 +243,7 @@ class FinvoPsOrderMapper
             'buyer' => $buyer,
             'items' => $items,
             'options' => $options,
-        );
+        ];
 
         if ('PROFORMA' === $targetKind) {
             $ts = strtotime($issueDate . ' +7 days');
@@ -268,9 +282,9 @@ class FinvoPsOrderMapper
         object $orderSlip,
         array $slipDetails,
         array $orderDetails,
-        ?string $originalInvoiceId = null
+        ?string $originalInvoiceId = null,
     ): array {
-        $rowsByDetailId = array();
+        $rowsByDetailId = [];
         foreach ($orderDetails as $row) {
             $rowArr = is_object($row) ? get_object_vars($row) : (array) $row;
             $detailId = (int) ($rowArr['id_order_detail'] ?? ($rowArr['id'] ?? 0));
@@ -279,13 +293,13 @@ class FinvoPsOrderMapper
             }
         }
 
-        $refundedItems = array();
+        $refundedItems = [];
         $itemsGross = 0.0;
 
         foreach ($slipDetails as $detail) {
             $d = is_object($detail) ? get_object_vars($detail) : (array) $detail;
             $detailId = (int) ($d['id_order_detail'] ?? 0);
-            $origRow = $detailId > 0 && isset($rowsByDetailId[$detailId]) ? $rowsByDetailId[$detailId] : array();
+            $origRow = $detailId > 0 && isset($rowsByDetailId[$detailId]) ? $rowsByDetailId[$detailId] : [];
 
             $qty = max(1.0, abs((float) ($d['product_quantity'] ?? 1)));
             $gross = $this->round2(abs((float) (
@@ -309,18 +323,18 @@ class FinvoPsOrderMapper
 
             $name = $this->cleanString($origRow['product_name'] ?? ($d['product_name'] ?? ''));
             if ('' === $name) {
-                $name = 'Produkt';
+                $name = 'Product';
             }
             $sku = $this->cleanString($origRow['product_reference'] ?? ($d['product_reference'] ?? ''));
 
-            $item = array(
+            $item = [
                 'name' => $name,
                 'refundedQuantity' => $qty,
                 'quantity' => $qty,
                 'refundedGrossAmount' => $gross,
                 'priceGross' => $gross,
                 'tax' => $tax,
-            );
+            ];
             if ('' !== $sku) {
                 $item['sku'] = $sku;
             }
@@ -350,16 +364,16 @@ class FinvoPsOrderMapper
         $orderRef = trim((string) ($order->reference ?? ''));
         $label = '' !== $orderRef ? $orderRef : '#' . $orderId;
 
-        $payload = array(
+        $payload = [
             'externalSource' => 'prestashop',
             'externalOrderId' => (string) $orderId,
             'externalRefundId' => (string) $slipId,
             'isFullRefund' => $isFullRefund,
-            'reason' => 'Zwrot zamowienia ' . $label . ' (PrestaShop #' . $slipId . ')',
+            'reason' => 'Order refund ' . $label . ' (PrestaShop #' . $slipId . ')',
             'issueDate' => $this->extractDate((string) ($orderSlip->date_add ?? ''), gmdate('Y-m-d')),
             'refundShippingGross' => $refundShippingGross,
             'refundedItems' => $refundedItems,
-        );
+        ];
 
         if (null !== $originalInvoiceId && '' !== trim($originalInvoiceId)) {
             $payload['originalInvoiceId'] = trim($originalInvoiceId);
@@ -376,10 +390,10 @@ class FinvoPsOrderMapper
         $unitIncl = (float) ($r['unit_price_tax_incl'] ?? $unitExcl);
 
         $totalNet = $this->round2(
-            isset($r['total_price_tax_excl']) ? (float) $r['total_price_tax_excl'] : $unitExcl * $qty
+            isset($r['total_price_tax_excl']) ? (float) $r['total_price_tax_excl'] : $unitExcl * $qty,
         );
         $totalGross = $this->round2(
-            isset($r['total_price_tax_incl']) ? (float) $r['total_price_tax_incl'] : $unitIncl * $qty
+            isset($r['total_price_tax_incl']) ? (float) $r['total_price_tax_incl'] : $unitIncl * $qty,
         );
 
         $explicitRate = isset($r['tax_rate']) && is_numeric($r['tax_rate']) ? (int) round((float) $r['tax_rate']) : null;
@@ -396,10 +410,10 @@ class FinvoPsOrderMapper
 
         $name = $this->cleanString($r['product_name'] ?? '');
         if ('' === $name) {
-            $name = 'Produkt';
+            $name = 'Product';
         }
 
-        $item = array(
+        $item = [
             'name' => $name,
             'quantity' => $qty,
             'unit' => 'szt.',
@@ -408,14 +422,14 @@ class FinvoPsOrderMapper
             'priceGross' => $unitGross,
             'totalPriceGross' => $totalGross,
             'priceNet' => $unitNet,
-        );
+        ];
 
         $taxType = strtoupper(trim((string) ($r['tax_type'] ?? '')));
         $taxName = strtolower(trim((string) ($r['tax_name'] ?? '')));
         if ('ZW' === $taxType || (0 === $taxRate && (str_contains($taxName, 'zw') || 0 === (int) ($r['id_tax_rules_group'] ?? -1)))) {
             $item['tax'] = 0;
             $item['taxType'] = 'ZW';
-        } elseif (in_array($taxType, array('NP', 'OO', 'WDT', 'EX'), true)) {
+        } elseif (in_array($taxType, ['NP', 'OO', 'WDT', 'EX'], true)) {
             $item['taxType'] = $taxType;
         }
 
@@ -436,7 +450,7 @@ class FinvoPsOrderMapper
         float $discountIncl,
         float $shipIncl,
         float $totalPaid,
-        float $totalProductsWt
+        float $totalProductsWt,
     ): void {
         if ($discountIncl <= 0.0 || 0 === count($items)) {
             return;
