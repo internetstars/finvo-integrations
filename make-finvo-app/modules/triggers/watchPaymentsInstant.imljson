@@ -1,0 +1,60 @@
+{
+  "name": "watchPaymentsInstant",
+  "label": "Watch Payments (Instant)",
+  "description": "Triggers immediately via REST Hook when a payment is recorded (`payment.created`).",
+  "type": "instant_trigger",
+  "connection": "finvo-api-key",
+  "webhook": "finvo-webhook",
+  "communication": {
+    "response": {
+      "output": {
+        "event": "{{body.event}}",
+        "delivered_at": "{{ifempty(body.delivered_at, body.deliveredAt)}}",
+        "companyId": "{{ifempty(body.payload.companyId, body.companyId)}}",
+        "payload": "{{ifempty(body.payload, body.data)}}"
+      }
+    }
+  },
+  "parameters": [
+    {
+      "name": "events",
+      "type": "select",
+      "label": "Payment Events",
+      "multiple": true,
+      "required": true,
+      "default": [
+        "payment.created"
+      ],
+      "options": [
+        {
+          "label": "Payment Created (payment.created)",
+          "value": "payment.created"
+        }
+      ]
+    }
+  ],
+  "interface": [
+    { "name": "event", "type": "text", "label": "Event Type" },
+    { "name": "delivered_at", "type": "date", "label": "Delivered At" },
+    { "name": "companyId", "type": "text", "label": "Company ID" },
+    {
+      "name": "payload",
+      "type": "collection",
+      "label": "Payment Payload",
+      "spec": [
+        { "name": "paymentId", "type": "text", "label": "Payment ID" },
+        { "name": "price", "type": "number", "label": "Amount (Price)" },
+        { "name": "currency", "type": "text", "label": "Currency" },
+        {
+          "name": "invoiceIds",
+          "type": "array",
+          "label": "Linked Invoice IDs",
+          "spec": { "type": "text" }
+        },
+        { "name": "createdAt", "type": "date", "label": "Created At" },
+        { "name": "userId", "type": "text", "label": "User ID" },
+        { "name": "companyId", "type": "text", "label": "Company ID" }
+      ]
+    }
+  ]
+}

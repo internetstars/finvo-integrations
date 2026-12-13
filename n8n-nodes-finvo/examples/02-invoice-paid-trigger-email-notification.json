@@ -1,0 +1,136 @@
+{
+  "name": "Finvo: invoice.paid Trigger -> Fetch Invoice -> Send Confirmation Email",
+  "nodes": [
+    {
+      "parameters": {
+        "events": ["invoice.paid"],
+        "verifySignature": true,
+        "secret": ""
+      },
+      "id": "b1c2d3e4-0002-4000-8000-000000000001",
+      "name": "Finvo Trigger (invoice.paid)",
+      "type": "n8n-nodes-finvo.finvoTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "finvo-invoice-paid",
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "get",
+        "invoiceId": "={{ $json.payload.id || $json.payload.invoiceId || $json.data.invoiceId }}"
+      },
+      "id": "b1c2d3e4-0002-4000-8000-000000000002",
+      "name": "Finvo: Get Invoice Details",
+      "type": "n8n-nodes-finvo.finvo",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.buyerEmail }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1c2d3e4-0002-4000-8000-000000000003",
+      "name": "Has Buyer Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "sendEmail",
+        "invoiceId": "={{ $json.id }}",
+        "email": "={{ $json.buyerEmail }}",
+        "subject": "=Potwierdzenie opłacenia faktury {{ $json.number }}",
+        "message": "=Dziękujemy! Otrzymaliśmy pełną płatność za fakturę {{ $json.number }}. W załączniku przesyłamy opłacony dokument PDF."
+      },
+      "id": "b1c2d3e4-0002-4000-8000-000000000004",
+      "name": "Finvo: Send Paid Invoice Email",
+      "type": "n8n-nodes-finvo.finvo",
+      "typeVersion": 1,
+      "position": [980, 220],
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Finvo Trigger (invoice.paid)": {
+      "main": [
+        [
+          {
+            "node": "Finvo: Get Invoice Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finvo: Get Invoice Details": {
+      "main": [
+        [
+          {
+            "node": "Has Buyer Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Buyer Email?": {
+      "main": [
+        [
+          {
+            "node": "Finvo: Send Paid Invoice Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

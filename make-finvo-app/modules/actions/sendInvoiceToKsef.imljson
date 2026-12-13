@@ -1,0 +1,43 @@
+{
+  "name": "sendInvoiceToKsef",
+  "label": "Send an Invoice to KSeF",
+  "description": "Submits an invoice to the Polish National e-Invoicing System (KSeF 2.0) in FA(3) XML format.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices/{{parameters.invoiceId}}/ksef/send",
+    "method": "POST",
+    "body": {
+      "offlineMode": "{{ifempty(parameters.offlineMode, false)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Invoice ID",
+      "required": true,
+      "help": "UUID of the invoice to submit to KSeF."
+    },
+    {
+      "name": "offlineMode",
+      "type": "boolean",
+      "label": "Offline Mode (Tryb Awaryjny KSeF)",
+      "default": false,
+      "required": false,
+      "help": "Set to true to issue in KSeF offline24 / emergency mode."
+    }
+  ],
+  "interface": [
+    { "name": "success", "type": "boolean", "label": "Success" },
+    { "name": "ksefStatus", "type": "text", "label": "KSeF Status" },
+    { "name": "referenceNumber", "type": "text", "label": "KSeF Reference Number" },
+    { "name": "sessionReference", "type": "text", "label": "KSeF Session Reference" },
+    { "name": "message", "type": "text", "label": "Message" },
+    { "name": "ksefErrorCode", "type": "text", "label": "KSeF Error Code" },
+    { "name": "ksefErrorMessage", "type": "text", "label": "KSeF Error Message" }
+  ]
+}

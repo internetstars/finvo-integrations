@@ -1,0 +1,11 @@
+{
+  "url": "/integrations/ping",
+  "method": "GET",
+  "response": {
+    "iterate": "{{ifempty(body.data.numberingPatterns, body.numberingPatterns)}}",
+    "output": {
+      "label": "{{ifempty(item.name, item.invoiceKind)}} ({{item.pattern}})",
+      "value": "{{item.id}}"
+    }
+  }
+}

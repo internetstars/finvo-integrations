@@ -1,0 +1,11 @@
+{
+  "url": "/webhooks/events/supported",
+  "method": "GET",
+  "response": {
+    "iterate": "{{ifempty(body.data.events, body.events)}}",
+    "output": {
+      "label": "{{ifempty(item.label, item)}}",
+      "value": "{{ifempty(item.name, item)}}"
+    }
+  }
+}

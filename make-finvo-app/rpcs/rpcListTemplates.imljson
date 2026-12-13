@@ -1,0 +1,11 @@
+{
+  "url": "/integrations/ping",
+  "method": "GET",
+  "response": {
+    "iterate": "{{ifempty(body.data.templates, body.templates)}}",
+    "output": {
+      "label": "{{item.name}}",
+      "value": "{{item.id}}"
+    }
+  }
+}

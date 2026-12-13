@@ -1,0 +1,131 @@
+{
+  "name": "createEcommerceOrderRefund",
+  "label": "Create a Refund / Correction Invoice (KOR)",
+  "description": "Idempotently creates a full or partial Correction Invoice (Faktura Korygująca KOR) for a previously invoiced e-commerce order.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/integrations/orders/refund",
+    "method": "POST",
+    "body": {
+      "externalSource": "{{parameters.externalSource}}",
+      "externalOrderId": "{{parameters.externalOrderId}}",
+      "externalRefundId": "{{ifempty(parameters.externalRefundId, parameters.externalOrderId)}}",
+      "originalInvoiceId": "{{ifempty(parameters.originalInvoiceId, undefined)}}",
+      "isFullRefund": "{{ifempty(parameters.isFullRefund, true)}}",
+      "reason": "{{ifempty(parameters.reason, 'Zwrot zamówienia / Order refund')}}",
+      "issueDate": "{{ifempty(parameters.issueDate, undefined)}}",
+      "refundShippingGross": "{{ifempty(parameters.refundShippingGross, undefined)}}",
+      "refundedItems": "{{ifempty(parameters.refundedItems, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "externalSource",
+      "type": "select",
+      "label": "External E-commerce Source",
+      "required": true,
+      "default": "make",
+      "options": [
+        { "label": "WooCommerce", "value": "woocommerce" },
+        { "label": "Shopify", "value": "shopify" },
+        { "label": "Allegro", "value": "allegro" },
+        { "label": "BaseLinker", "value": "baselinker" },
+        { "label": "PrestaShop", "value": "prestashop" },
+        { "label": "Magento 2 / Adobe Commerce", "value": "magento" },
+        { "label": "Shoper", "value": "shoper" },
+        { "label": "Stripe", "value": "stripe" },
+        { "label": "Make.com Automation", "value": "make" },
+        { "label": "Zapier Automation", "value": "zapier" },
+        { "label": "Custom Store / CRM", "value": "custom" }
+      ]
+    },
+    {
+      "name": "externalOrderId",
+      "type": "text",
+      "label": "Original External Order ID",
+      "required": true,
+      "help": "External Order ID of the original order for which the invoice was issued."
+    },
+    {
+      "name": "externalRefundId",
+      "type": "text",
+      "label": "External Refund ID (Idempotency Key)",
+      "required": false,
+      "help": "Unique ID of the refund/return in your e-commerce store to prevent duplicate correction invoices."
+    },
+    {
+      "name": "originalInvoiceId",
+      "type": "text",
+      "label": "Original Finvo Invoice ID (Optional)",
+      "required": false,
+      "help": "Optional Finvo UUID of the original VAT invoice if matching directly by ID."
+    },
+    {
+      "name": "isFullRefund",
+      "type": "boolean",
+      "label": "Is Full Order Refund?",
+      "required": false,
+      "default": true,
+      "help": "When true, zeroes out all positions on the original invoice. When false, specify `refundedItems` below."
+    },
+    {
+      "name": "reason",
+      "type": "text",
+      "label": "Correction Reason",
+      "required": false,
+      "default": "Zwrot zamówienia / Order refund"
+    },
+    {
+      "name": "issueDate",
+      "type": "date",
+      "label": "Correction Issue Date",
+      "required": false
+    },
+    {
+      "name": "refundShippingGross",
+      "type": "number",
+      "label": "Refunded Shipping Amount Gross (Optional)",
+      "required": false
+    },
+    {
+      "name": "refundedItems",
+      "type": "array",
+      "label": "Refunded Items (for Partial Refund)",
+      "required": false,
+      "spec": {
+        "type": "collection",
+        "label": "Refunded Item",
+        "spec": [
+          { "name": "sku", "type": "text", "label": "SKU / Product Code", "required": false },
+          { "name": "name", "type": "text", "label": "Product Name", "required": false },
+          { "name": "refundedQuantity", "type": "number", "label": "Returned Quantity", "required": true },
+          { "name": "refundedGrossAmount", "type": "number", "label": "Refunded Gross Amount (Optional)", "required": false },
+          { "name": "tax", "type": "number", "label": "VAT Rate (%) (Optional)", "required": false }
+        ]
+      }
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Correction Invoice ID" },
+    { "name": "number", "type": "text", "label": "Correction Invoice Number" },
+    { "name": "kind", "type": "text", "label": "Invoice Kind (CORRECTION)" },
+    { "name": "status", "type": "text", "label": "Status" },
+    { "name": "fromInvoiceId", "type": "text", "label": "Original Invoice ID" },
+    { "name": "correctedInvoiceNumber", "type": "text", "label": "Original Invoice Number" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceTax", "type": "number", "label": "Price Tax" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "correctionDiffNet", "type": "number", "label": "Net Correction Delta" },
+    { "name": "correctionDiffTax", "type": "number", "label": "Tax Correction Delta" },
+    { "name": "correctionDiffGross", "type": "number", "label": "Gross Correction Delta" },
+    { "name": "currency", "type": "text", "label": "Currency" },
+    { "name": "idempotent", "type": "boolean", "label": "Idempotent Replay" },
+    { "name": "idempotentReplay", "type": "boolean", "label": "Idempotent Replay (Alias)" },
+    { "name": "downloadPdfUrl", "type": "text", "label": "PDF Download Path" },
+    { "name": "publicPdfUrl", "type": "text", "label": "Public PDF URL" }
+  ]
+}

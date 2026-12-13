@@ -1,0 +1,138 @@
+{
+  "name": "createOrUpdateClient",
+  "label": "Create a Client",
+  "description": "Creates a new client (contractor) record in Finvo.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/clients",
+    "method": "POST",
+    "body": {
+      "name": "{{parameters.name}}",
+      "shortcut": "{{ifempty(parameters.shortcut, undefined)}}",
+      "taxNo": "{{ifempty(parameters.taxNo, undefined)}}",
+      "regon": "{{ifempty(parameters.regon, undefined)}}",
+      "krs": "{{ifempty(parameters.krs, undefined)}}",
+      "email": "{{ifempty(parameters.email, undefined)}}",
+      "phone": "{{ifempty(parameters.phone, undefined)}}",
+      "street": "{{ifempty(parameters.street, undefined)}}",
+      "postCode": "{{ifempty(parameters.postCode, undefined)}}",
+      "city": "{{ifempty(parameters.city, undefined)}}",
+      "country": "{{ifempty(parameters.country, 'PL')}}",
+      "isCompany": "{{ifempty(parameters.isCompany, undefined)}}",
+      "entityType": "{{ifempty(parameters.entityType, undefined)}}",
+      "externalId": "{{ifempty(parameters.externalId, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "name",
+      "type": "text",
+      "label": "Client / Company Name",
+      "required": true
+    },
+    {
+      "name": "shortcut",
+      "type": "text",
+      "label": "Short Name / Shortcut",
+      "required": false
+    },
+    {
+      "name": "taxNo",
+      "type": "text",
+      "label": "Tax ID (NIP / EU VAT)",
+      "required": false
+    },
+    {
+      "name": "regon",
+      "type": "text",
+      "label": "REGON",
+      "required": false
+    },
+    {
+      "name": "krs",
+      "type": "text",
+      "label": "KRS",
+      "required": false
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "label": "Email Address",
+      "required": false
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Phone Number",
+      "required": false
+    },
+    {
+      "name": "street",
+      "type": "text",
+      "label": "Street and Building Number",
+      "required": false
+    },
+    {
+      "name": "postCode",
+      "type": "text",
+      "label": "Postal Code",
+      "required": false
+    },
+    {
+      "name": "city",
+      "type": "text",
+      "label": "City",
+      "required": false
+    },
+    {
+      "name": "country",
+      "type": "text",
+      "label": "Country Code (ISO 2-letter)",
+      "default": "PL",
+      "required": false
+    },
+    {
+      "name": "isCompany",
+      "type": "boolean",
+      "label": "Is B2B Company?",
+      "required": false
+    },
+    {
+      "name": "entityType",
+      "type": "select",
+      "label": "Entity Type",
+      "required": false,
+      "options": [
+        { "label": "Company (Spółka)", "value": "COMPANY" },
+        { "label": "Sole Proprietorship (JDG)", "value": "JDG" },
+        { "label": "Individual (Osoba prywatna)", "value": "INDIVIDUAL" }
+      ]
+    },
+    {
+      "name": "externalId",
+      "type": "text",
+      "label": "External ID",
+      "required": false
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Client ID" },
+    { "name": "name", "type": "text", "label": "Name" },
+    { "name": "shortcut", "type": "text", "label": "Shortcut" },
+    { "name": "taxNo", "type": "text", "label": "Tax ID (NIP)" },
+    { "name": "regon", "type": "text", "label": "REGON" },
+    { "name": "krs", "type": "text", "label": "KRS" },
+    { "name": "email", "type": "text", "label": "Email" },
+    { "name": "phone", "type": "text", "label": "Phone" },
+    { "name": "street", "type": "text", "label": "Street" },
+    { "name": "postCode", "type": "text", "label": "Postal Code" },
+    { "name": "city", "type": "text", "label": "City" },
+    { "name": "country", "type": "text", "label": "Country" },
+    { "name": "isCompany", "type": "boolean", "label": "Is Company" },
+    { "name": "entityType", "type": "text", "label": "Entity Type" }
+  ]
+}

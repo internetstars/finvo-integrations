@@ -1,0 +1,202 @@
+.finvo-settings-wrap .form-table th {
+	width: 240px;
+}
+
+.finvo-status-box {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border: 1px solid #c3c4c7;
+	border-left-width: 4px;
+	background: #ffffff;
+	max-width: 640px;
+	line-height: 1.5;
+	color: #1d2327;
+}
+
+.finvo-status-idle {
+	border-left-color: #787c82;
+	color: #50575e;
+}
+
+.finvo-status-loading {
+	border-left-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.finvo-status-success {
+	border-left-color: #00a32a;
+	background: #f6fcf7;
+}
+
+.finvo-status-error {
+	border-left-color: #d63638;
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.finvo-status-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	margin-top: 4px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.finvo-metabox {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.finvo-metabox-row {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 12px;
+}
+
+.finvo-metabox-label {
+	color: #50575e;
+	font-weight: 600;
+}
+
+.finvo-metabox-value {
+	color: #1d2327;
+	word-break: break-word;
+}
+
+.finvo-metabox-value code {
+	font-size: 11px;
+	padding: 1px 4px;
+}
+
+.finvo-metabox-list {
+	margin: 2px 0 0 16px;
+	padding: 0;
+	list-style: disc;
+}
+
+.finvo-metabox-list li {
+	margin-bottom: 2px;
+}
+
+.finvo-inline-link {
+	margin-left: 6px;
+	text-decoration: none;
+}
+
+.finvo-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 4px;
+}
+
+.finvo-actions .button {
+	margin: 0;
+}
+
+.finvo-metabox-feedback {
+	font-size: 12px;
+	min-height: 16px;
+}
+
+.finvo-metabox-feedback.is-loading {
+	color: #2271b1;
+}
+
+.finvo-metabox-feedback.is-success {
+	color: #007017;
+	font-weight: 600;
+}
+
+.finvo-metabox-feedback.is-error {
+	color: #d63638;
+	font-weight: 600;
+}
+
+.finvo-notice-error {
+	padding: 8px 10px;
+	border: 1px solid #f0b8b8;
+	border-left: 4px solid #d63638;
+	background: #fcf0f1;
+	color: #8a2424;
+	font-size: 12px;
+	word-break: break-word;
+}
+
+.finvo-notice-warning {
+	padding: 8px 10px;
+	border: 1px solid #f0d799;
+	border-left: 4px solid #dba617;
+	background: #fcf9e8;
+	color: #5c4600;
+	font-size: 12px;
+}
+
+.finvo-badge {
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 3px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.4;
+	vertical-align: middle;
+}
+
+.finvo-badge-accepted {
+	background: #edfaef;
+	color: #007017;
+	border: 1px solid #b8e6bf;
+}
+
+.finvo-badge-sent {
+	background: #f0f6fc;
+	color: #135e96;
+	border: 1px solid #c5d9ed;
+}
+
+.finvo-badge-processing {
+	background: #fcf9e8;
+	color: #7c5e00;
+	border: 1px solid #ead89b;
+}
+
+.finvo-badge-error {
+	background: #fcf0f1;
+	color: #b32d2e;
+	border: 1px solid #f0b8b8;
+}
+
+.finvo-badge-neutral {
+	background: #f0f0f1;
+	color: #50575e;
+	border: 1px solid #dcdcde;
+}
+
+.finvo-badge-kind {
+	margin-left: 4px;
+	background: #f0f0f1;
+	color: #1d2327;
+	border: 1px solid #c3c4c7;
+}
+
+.finvo-col-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.finvo-col-number {
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.finvo-col-meta {
+	line-height: 1.3;
+}
+
+.finvo-col-empty {
+	color: #8c8f94;
+}

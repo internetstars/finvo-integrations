@@ -1,0 +1,69 @@
+{
+  "name": "searchProducts",
+  "label": "Search Products",
+  "description": "Searches products and services in the Finvo catalog by name, SKU/code, or type.",
+  "type": "search",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/products",
+    "method": "GET",
+    "qs": {
+      "name": "{{ifempty(parameters.search, undefined)}}",
+      "code": "{{ifempty(parameters.code, undefined)}}",
+      "isService": "{{ifempty(parameters.isService, undefined)}}",
+      "per_page": "{{ifempty(parameters.limit, 50)}}"
+    },
+    "response": {
+      "iterate": "{{if(isArray(body.data), body.data, if(isArray(body.items), body.items, if(isArray(body), body, emptyarray)))}}",
+      "output": "{{item}}",
+      "limit": "{{parameters.limit}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "search",
+      "type": "text",
+      "label": "Product Name",
+      "required": false,
+      "help": "Case-insensitive partial match against product name."
+    },
+    {
+      "name": "code",
+      "type": "text",
+      "label": "Product Code / SKU",
+      "required": false
+    },
+    {
+      "name": "isService",
+      "type": "select",
+      "label": "Product Type",
+      "required": false,
+      "options": [
+        { "label": "Goods Only", "value": "false" },
+        { "label": "Services Only", "value": "true" }
+      ]
+    },
+    {
+      "name": "limit",
+      "type": "uinteger",
+      "label": "Limit",
+      "default": 50,
+      "required": true,
+      "help": "The maximum number of products Make will return during one execution cycle (max 100 per page)."
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Product ID" },
+    { "name": "name", "type": "text", "label": "Product Name" },
+    { "name": "code", "type": "text", "label": "SKU / Code" },
+    { "name": "eanCode", "type": "text", "label": "EAN Code" },
+    { "name": "unit", "type": "text", "label": "Unit" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "tax", "type": "number", "label": "VAT Rate (%)" },
+    { "name": "taxCode", "type": "text", "label": "Special Tax Code (ZW/NP/OO)" },
+    { "name": "currency", "type": "text", "label": "Currency" },
+    { "name": "service", "type": "boolean", "label": "Is Service" },
+    { "name": "stockLevel", "type": "number", "label": "Stock Level" }
+  ]
+}

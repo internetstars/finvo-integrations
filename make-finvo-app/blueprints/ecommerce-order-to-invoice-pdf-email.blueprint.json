@@ -1,0 +1,112 @@
+{
+  "name": "Finvo: E-commerce Order -> VAT/OSS Invoice -> PDF & Email",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 1,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0, "name": "Incoming Store Order Webhook" }
+      }
+    },
+    {
+      "id": 2,
+      "module": "finvo:createEcommerceOrderInvoice",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "externalSource": "shopify",
+        "externalId": "{{1.id}}",
+        "externalOrderNumber": "{{1.name}}",
+        "kind": "VAT",
+        "status": "PAID",
+        "currency": "{{ifempty(1.currency; \"PLN\")}}",
+        "paymentMethod": "ONLINE",
+        "useOss": false,
+        "autoDetectOss": true,
+        "buyer": {
+          "name": "{{ifempty(1.billing_address.company; 1.billing_address.name)}}",
+          "taxNo": "{{1.billing_address.vat_id}}",
+          "email": "{{1.email}}",
+          "phone": "{{1.billing_address.phone}}",
+          "street": "{{1.billing_address.address1}}",
+          "postCode": "{{1.billing_address.zip}}",
+          "city": "{{1.billing_address.city}}",
+          "country": "{{ifempty(1.billing_address.country_code; \"PL\")}}"
+        },
+        "items": "{{1.line_items}}",
+        "shipping": {
+          "name": "Koszt dostawy",
+          "priceGross": "{{1.shipping_price_gross}}",
+          "tax": 23
+        },
+        "options": {
+          "autoCreateClient": true,
+          "autoMatchProductsBySku": true,
+          "b2cWithoutNipAsFp": false,
+          "deductWarehouseStock": false
+        }
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0, "name": "Create Idempotent Order Invoice" }
+      }
+    },
+    {
+      "id": 3,
+      "module": "finvo:downloadInvoicePdf",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "invoiceId": "{{2.id}}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0, "name": "Download Invoice PDF Buffer" }
+      }
+    },
+    {
+      "id": 4,
+      "module": "finvo:sendInvoiceEmail",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "invoiceId": "{{2.id}}",
+        "email": "{{1.email}}",
+        "attachPdf": "true",
+        "subject": "Faktura {{2.number}} do zamówienia {{2.oid}}",
+        "message": "Dziękujemy za zakupy! W załączniku przesyłamy fakturę {{2.number}} na kwotę {{2.priceGross}} {{2.currency}}."
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0, "name": "Send Invoice PDF by Email" }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu2.make.com"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "name": "sendInvoiceEmail",
+  "label": "Send an Invoice by Email",
+  "description": "Sends an invoice PDF via email to the buyer or custom email recipients.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices/{{parameters.invoiceId}}/send_by_email",
+    "method": "POST",
+    "body": {
+      "email_to": "{{ifempty(parameters.email, undefined)}}",
+      "email_cc": "{{ifempty(parameters.cc, undefined)}}",
+      "email_pdf": "{{ifempty(parameters.attachPdf, undefined)}}",
+      "email_subject": "{{ifempty(parameters.subject, undefined)}}",
+      "email_body": "{{ifempty(parameters.message, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Invoice ID",
+      "required": true,
+      "help": "UUID of the invoice to send by email."
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "label": "Recipient Email (Optional)",
+      "required": false,
+      "help": "Overrides the default buyer email saved on the invoice (comma-separated for multiple)."
+    },
+    {
+      "name": "cc",
+      "type": "text",
+      "label": "CC Email Recipients (Optional)",
+      "required": false
+    },
+    {
+      "name": "attachPdf",
+      "type": "select",
+      "label": "Attach PDF?",
+      "default": "true",
+      "required": false,
+      "options": [
+        { "label": "Yes (true)", "value": "true" },
+        { "label": "No (false)", "value": "false" }
+      ]
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "label": "Custom Email Subject (Optional)",
+      "required": false
+    },
+    {
+      "name": "message",
+      "type": "text",
+      "label": "Custom Email Message (Optional)",
+      "required": false
+    }
+  ],
+  "interface": [
+    { "name": "ok", "type": "boolean", "label": "Sent Successfully" },
+    { "name": "simulated", "type": "boolean", "label": "Simulated (Demo Mode)" },
+    { "name": "sent", "type": "number", "label": "Messages Sent Count" },
+    { "name": "message", "type": "text", "label": "Status Message" },
+    { "name": "error", "type": "text", "label": "Error Message (If Failed)" }
+  ]
+}

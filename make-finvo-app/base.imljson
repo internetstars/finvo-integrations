@@ -1,0 +1,51 @@
+{
+  "baseUrl": "{{replace(ifempty(connection.baseUrl, 'https://api.finvo.pl'), '/([/]api[/]v1)?[/]*$/i', '')}}/api/v1",
+  "headers": {
+    "X-API-Key": "{{connection.apiKey}}",
+    "x-company-id": "{{ifempty(connection.companyId, undefined)}}",
+    "User-Agent": "FinvoMakeApp/1.0",
+    "Accept": "application/json"
+  },
+  "response": {
+    "output": "{{if(body.data != null, body.data, body)}}",
+    "error": {
+      "message": "[{{statusCode}}] {{ifempty(body.message, ifempty(body.error, statusCode))}}",
+      "401": {
+        "type": "InvalidAccessTokenError",
+        "message": "Unauthorized: Invalid or expired Finvo API Key ({{ifempty(body.message, statusCode)}})"
+      },
+      "403": {
+        "type": "RuntimeError",
+        "message": "Forbidden: Insufficient API Key scopes or company access denied ({{ifempty(body.message, statusCode)}})"
+      },
+      "429": {
+        "type": "RateLimitError",
+        "message": "Too Many Requests: Finvo API rate limit exceeded ({{ifempty(body.message, statusCode)}})"
+      },
+      "500": {
+        "type": "ConnectionError",
+        "message": "Finvo Server Error (500): {{ifempty(body.message, statusCode)}}"
+      },
+      "502": {
+        "type": "ConnectionError",
+        "message": "Bad Gateway (502): Finvo API is temporarily unavailable ({{ifempty(body.message, statusCode)}})"
+      },
+      "503": {
+        "type": "ConnectionError",
+        "message": "Service Unavailable (503): Finvo API is undergoing maintenance ({{ifempty(body.message, statusCode)}})"
+      },
+      "504": {
+        "type": "ConnectionError",
+        "message": "Gateway Timeout (504): Finvo API request timed out ({{ifempty(body.message, statusCode)}})"
+      }
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.X-API-Key",
+      "request.headers.Authorization",
+      "request.body.secret",
+      "response.body.secret"
+    ]
+  }
+}

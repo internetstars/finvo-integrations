@@ -1,0 +1,117 @@
+{
+  "name": "Finvo: Instant Invoice Webhook (KSeF Accepted / Overdue / Paid)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "finvo:watchInvoicesInstant",
+      "version": 1,
+      "parameters": {
+        "__IMTHOOK__": 1,
+        "events": [
+          "invoice.ksef_accepted",
+          "invoice.overdue",
+          "invoice.paid"
+        ]
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0, "name": "Watch Invoices (Instant REST Hook)" }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": { "x": 300, "y": 0, "name": "Route by Event Type" }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 3,
+              "module": "finvo:sendInvoiceEmail",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": 1
+              },
+              "filter": {
+                "name": "Only KSeF Accepted",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.event}}",
+                      "b": "invoice.ksef_accepted",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "invoiceId": "{{1.payload.id}}",
+                "attachPdf": "true",
+                "subject": "Faktura {{1.payload.number}} zaakceptowana w KSeF ({{1.payload.ksefNumber}})",
+                "message": "Faktura {{1.payload.number}} na kwotę {{1.payload.priceGross}} {{1.payload.currency}} uzyskała numer KSeF: {{1.payload.ksefNumber}}."
+              },
+              "metadata": {
+                "designer": { "x": 600, "y": -120, "name": "Email Buyer KSeF Invoice" }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "finvo:sendInvoiceEmail",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": 1
+              },
+              "filter": {
+                "name": "Only Overdue Invoices",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.event}}",
+                      "b": "invoice.overdue",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "invoiceId": "{{1.payload.id}}",
+                "attachPdf": "true",
+                "subject": "Przypomnienie o płatności: Faktura {{1.payload.number}}",
+                "message": "Uprzejmie przypominamy o płatności faktury {{1.payload.number}} na kwotę {{1.payload.priceGross}} {{1.payload.currency}}."
+              },
+              "metadata": {
+                "designer": { "x": 600, "y": 120, "name": "Send Payment Reminder Email" }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu2.make.com"
+  }
+}

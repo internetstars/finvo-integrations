@@ -1,0 +1,154 @@
+{
+  "name": "Finvo: E-Commerce Order Webhook -> VAT Invoice -> KSeF -> PDF",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "finvo-ecommerce-order",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Store Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "finvo-ecommerce-order"
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "createEcommerceOrderInvoice",
+        "externalSource": "n8n",
+        "externalId": "={{ $json.body.orderId }}",
+        "externalOrderNumber": "={{ $json.body.orderNumber }}",
+        "kind": "VAT",
+        "status": "PAID",
+        "currency": "={{ $json.body.currency || 'PLN' }}",
+        "paidAmount": "={{ $json.body.paidAmount || 0 }}",
+        "paymentMethod": "ONLINE",
+        "buyerName": "={{ $json.body.buyer.name }}",
+        "buyerTaxNo": "={{ $json.body.buyer.taxNo || '' }}",
+        "buyerEmail": "={{ $json.body.buyer.email || '' }}",
+        "buyerStreet": "={{ $json.body.buyer.street || '' }}",
+        "buyerPostCode": "={{ $json.body.buyer.postCode || '' }}",
+        "buyerCity": "={{ $json.body.buyer.city || '' }}",
+        "buyerCountry": "={{ $json.body.buyer.country || 'PL' }}",
+        "items": {
+          "item": [
+            {
+              "name": "={{ $json.body.items[0].name }}",
+              "sku": "={{ $json.body.items[0].sku || '' }}",
+              "quantity": "={{ $json.body.items[0].quantity || 1 }}",
+              "unit": "={{ $json.body.items[0].unit || 'szt.' }}",
+              "priceGross": "={{ $json.body.items[0].priceGross }}",
+              "tax": "={{ $json.body.items[0].tax ?? 23 }}"
+            }
+          ]
+        },
+        "shipping": {
+          "name": "Koszt dostawy",
+          "priceGross": "={{ $json.body.shippingGross || 0 }}",
+          "tax": 23
+        },
+        "options": {
+          "autoDetectOss": true,
+          "b2cWithoutNipAsFp": true,
+          "deductWarehouseStock": true
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Finvo: Create E-Commerce Invoice",
+      "type": "n8n-nodes-finvo.finvo",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "sendToKsef",
+        "invoiceId": "={{ $json.id }}",
+        "offlineMode": false
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "name": "Finvo: Send Invoice to KSeF",
+      "type": "n8n-nodes-finvo.finvo",
+      "typeVersion": 1,
+      "position": [760, 300],
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "downloadPdf",
+        "invoiceId": "={{ $('Finvo: Create E-Commerce Invoice').item.json.id }}",
+        "binaryPropertyName": "data",
+        "language": "pl"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "name": "Finvo: Download Invoice PDF",
+      "type": "n8n-nodes-finvo.finvo",
+      "typeVersion": 1,
+      "position": [1020, 300],
+      "credentials": {
+        "finvoApi": {
+          "id": "1",
+          "name": "Finvo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Store Order Webhook": {
+      "main": [
+        [
+          {
+            "node": "Finvo: Create E-Commerce Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finvo: Create E-Commerce Invoice": {
+      "main": [
+        [
+          {
+            "node": "Finvo: Send Invoice to KSeF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finvo: Send Invoice to KSeF": {
+      "main": [
+        [
+          {
+            "node": "Finvo: Download Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

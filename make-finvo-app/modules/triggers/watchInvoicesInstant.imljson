@@ -1,0 +1,75 @@
+{
+  "name": "watchInvoicesInstant",
+  "label": "Watch Invoices (Instant)",
+  "description": "Triggers immediately via REST Hook when an invoice is created, paid, overdue, sent to KSeF, accepted/rejected by KSeF, or changes status.",
+  "type": "instant_trigger",
+  "connection": "finvo-api-key",
+  "webhook": "finvo-webhook",
+  "communication": {
+    "response": {
+      "output": {
+        "event": "{{body.event}}",
+        "delivered_at": "{{ifempty(body.delivered_at, body.deliveredAt)}}",
+        "companyId": "{{ifempty(body.payload.companyId, body.companyId)}}",
+        "payload": "{{ifempty(body.payload, body.data)}}"
+      }
+    }
+  },
+  "parameters": [
+    {
+      "name": "events",
+      "type": "select",
+      "label": "Invoice Events",
+      "multiple": true,
+      "required": true,
+      "default": [
+        "invoice.created",
+        "invoice.paid",
+        "invoice.overdue",
+        "invoice.ksef_accepted",
+        "invoice.status_changed"
+      ],
+      "options": [
+        { "label": "Invoice Created (invoice.created)", "value": "invoice.created" },
+        { "label": "Invoice Paid (invoice.paid)", "value": "invoice.paid" },
+        { "label": "Invoice Status Changed (invoice.status_changed)", "value": "invoice.status_changed" },
+        { "label": "Invoice Overdue (invoice.overdue)", "value": "invoice.overdue" },
+        { "label": "Invoice Sent to KSeF (invoice.ksef_sent)", "value": "invoice.ksef_sent" },
+        { "label": "Invoice Accepted by KSeF (invoice.ksef_accepted)", "value": "invoice.ksef_accepted" },
+        { "label": "Invoice KSeF Error (invoice.ksef_error)", "value": "invoice.ksef_error" },
+        { "label": "Invoice KSeF Status Updated (invoice.ksef_status_updated)", "value": "invoice.ksef_status_updated" }
+      ]
+    }
+  ],
+  "interface": [
+    { "name": "event", "type": "text", "label": "Event Type" },
+    { "name": "delivered_at", "type": "date", "label": "Delivered At" },
+    { "name": "companyId", "type": "text", "label": "Company ID" },
+    {
+      "name": "payload",
+      "type": "collection",
+      "label": "Invoice Payload",
+      "spec": [
+        { "name": "id", "type": "text", "label": "Invoice ID" },
+        { "name": "invoiceId", "type": "text", "label": "Invoice ID (Alias)" },
+        { "name": "companyId", "type": "text", "label": "Company ID" },
+        { "name": "number", "type": "text", "label": "Invoice Number" },
+        { "name": "kind", "type": "text", "label": "Invoice Kind" },
+        { "name": "status", "type": "text", "label": "Status" },
+        { "name": "priceNet", "type": "number", "label": "Price Net" },
+        { "name": "priceTax", "type": "number", "label": "Price Tax (VAT)" },
+        { "name": "priceGross", "type": "number", "label": "Price Gross" },
+        { "name": "paidAmount", "type": "number", "label": "Paid Amount" },
+        { "name": "currency", "type": "text", "label": "Currency" },
+        { "name": "buyerName", "type": "text", "label": "Buyer Name" },
+        { "name": "buyerTaxNo", "type": "text", "label": "Buyer Tax ID (NIP)" },
+        { "name": "buyerEmail", "type": "text", "label": "Buyer Email" },
+        { "name": "ksefNumber", "type": "text", "label": "KSeF Number" },
+        { "name": "ksefStatus", "type": "text", "label": "KSeF Status" },
+        { "name": "externalSource", "type": "text", "label": "External Source" },
+        { "name": "externalId", "type": "text", "label": "External Order ID" },
+        { "name": "oid", "type": "text", "label": "Order ID (OID)" }
+      ]
+    }
+  ]
+}

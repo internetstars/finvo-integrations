@@ -1,0 +1,42 @@
+{
+  "name": "downloadInvoicePdf",
+  "label": "Download an Invoice PDF",
+  "description": "Downloads the binary PDF buffer of an invoice for forwarding to Gmail, Google Drive, Dropbox, or Slack.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices/{{parameters.invoiceId}}.pdf",
+    "method": "GET",
+    "headers": {
+      "Accept": "application/pdf"
+    },
+    "response": {
+      "type": "buffer",
+      "output": {
+        "fileName": "invoice-{{parameters.invoiceId}}.pdf",
+        "data": "{{body}}"
+      }
+    }
+  },
+  "expect": [
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Invoice ID",
+      "required": true,
+      "help": "UUID of the Finvo invoice to download as PDF."
+    }
+  ],
+  "interface": [
+    {
+      "name": "fileName",
+      "type": "text",
+      "label": "File Name"
+    },
+    {
+      "name": "data",
+      "type": "buffer",
+      "label": "PDF File Data (Binary Buffer)"
+    }
+  ]
+}

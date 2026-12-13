@@ -1,0 +1,73 @@
+{
+  "name": "watchStockInstant",
+  "label": "Watch Low Stock & Warehouse Changes (Instant)",
+  "description": "Triggers immediately via REST Hook when a product falls below low stock alert level (`product.stock_low`) or warehouse stock changes (`warehouse.stock_changed`).",
+  "type": "instant_trigger",
+  "connection": "finvo-api-key",
+  "webhook": "finvo-webhook",
+  "communication": {
+    "response": {
+      "output": {
+        "event": "{{body.event}}",
+        "delivered_at": "{{ifempty(body.delivered_at, body.deliveredAt)}}",
+        "companyId": "{{ifempty(body.payload.companyId, body.companyId)}}",
+        "payload": "{{ifempty(body.payload, body.data)}}"
+      }
+    }
+  },
+  "parameters": [
+    {
+      "name": "events",
+      "type": "select",
+      "label": "Stock & Warehouse Events",
+      "multiple": true,
+      "required": true,
+      "default": [
+        "product.stock_low",
+        "warehouse.stock_changed"
+      ],
+      "options": [
+        {
+          "label": "Product Low Stock Alert (product.stock_low)",
+          "value": "product.stock_low"
+        },
+        {
+          "label": "Warehouse Stock Changed (warehouse.stock_changed)",
+          "value": "warehouse.stock_changed"
+        }
+      ]
+    }
+  ],
+  "interface": [
+    { "name": "event", "type": "text", "label": "Event Type" },
+    { "name": "delivered_at", "type": "date", "label": "Delivered At" },
+    { "name": "companyId", "type": "text", "label": "Company ID" },
+    {
+      "name": "payload",
+      "type": "collection",
+      "label": "Stock Event Payload",
+      "spec": [
+        { "name": "companyId", "type": "text", "label": "Company ID" },
+        { "name": "warehouseId", "type": "text", "label": "Warehouse ID" },
+        { "name": "productId", "type": "text", "label": "Product ID" },
+        { "name": "quantityOnHand", "type": "number", "label": "Quantity On Hand (Low Stock)" },
+        { "name": "threshold", "type": "number", "label": "Low Stock Threshold" },
+        { "name": "timestamp", "type": "date", "label": "Alert Timestamp" },
+        { "name": "documentId", "type": "text", "label": "Warehouse Document ID" },
+        { "name": "kind", "type": "text", "label": "Warehouse Document Kind (PZ / WZ / MM)" },
+        {
+          "name": "actions",
+          "type": "array",
+          "label": "Stock Actions",
+          "spec": {
+            "type": "collection",
+            "spec": [
+              { "name": "productId", "type": "text", "label": "Product ID" },
+              { "name": "quantity", "type": "number", "label": "Quantity" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

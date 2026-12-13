@@ -1,0 +1,210 @@
+{
+  "name": "finvo",
+  "label": "Finvo - Faktury, KSeF i Księgowość",
+  "description": "Official Finvo integration for Make.com. Automate Polish & EU invoicing (VAT, Proforma, Margin, OSS, Corrections), KSeF 2.0 submissions, E-commerce orders (WooCommerce, Shopify, Allegro, BaseLinker, Stripe), payments, warehouse stock, and GUS/KAS NIP lookups.",
+  "version": "1.0.0",
+  "theme": "#2563eb",
+  "language": "en",
+  "countries": [
+    "pl",
+    "de",
+    "gb",
+    "us"
+  ],
+  "categories": [
+    "accounting",
+    "e-commerce",
+    "finance"
+  ],
+  "base": "base.imljson",
+  "connections": [
+    {
+      "name": "finvo-api-key",
+      "label": "Finvo API Key Connection",
+      "type": "basic",
+      "path": "connections/finvo-api-key.imljson"
+    }
+  ],
+  "webhooks": [
+    {
+      "name": "finvo-webhook",
+      "label": "Finvo REST Hook",
+      "type": "web",
+      "connection": "finvo-api-key",
+      "path": "webhooks/finvo-webhook.imljson"
+    }
+  ],
+  "rpcs": [
+    {
+      "name": "rpcListTemplates",
+      "label": "List Invoice Templates",
+      "connection": "finvo-api-key",
+      "path": "rpcs/rpcListTemplates.imljson"
+    },
+    {
+      "name": "rpcListNumberingPatterns",
+      "label": "List Numbering Patterns",
+      "connection": "finvo-api-key",
+      "path": "rpcs/rpcListNumberingPatterns.imljson"
+    },
+    {
+      "name": "rpcListWarehouses",
+      "label": "List Warehouses",
+      "connection": "finvo-api-key",
+      "path": "rpcs/rpcListWarehouses.imljson"
+    },
+    {
+      "name": "rpcListBankAccounts",
+      "label": "List Bank Accounts",
+      "connection": "finvo-api-key",
+      "path": "rpcs/rpcListBankAccounts.imljson"
+    },
+    {
+      "name": "rpcListSupportedEvents",
+      "label": "List Supported Webhook Events",
+      "connection": "finvo-api-key",
+      "path": "rpcs/rpcListSupportedEvents.imljson"
+    }
+  ],
+  "modules": [
+    {
+      "name": "watchInvoicesInstant",
+      "label": "Watch Invoices (Instant)",
+      "description": "Triggers immediately when an invoice is created, paid, overdue, accepted by KSeF, or changes status.",
+      "type": "instant_trigger",
+      "connection": "finvo-api-key",
+      "webhook": "finvo-webhook",
+      "path": "modules/triggers/watchInvoicesInstant.imljson"
+    },
+    {
+      "name": "watchPaymentsInstant",
+      "label": "Watch Payments (Instant)",
+      "description": "Triggers immediately when a new payment is recorded in Finvo.",
+      "type": "instant_trigger",
+      "connection": "finvo-api-key",
+      "webhook": "finvo-webhook",
+      "path": "modules/triggers/watchPaymentsInstant.imljson"
+    },
+    {
+      "name": "watchStockInstant",
+      "label": "Watch Low Stock & Warehouse Changes (Instant)",
+      "description": "Triggers immediately when a product reaches low stock threshold or warehouse stock changes.",
+      "type": "instant_trigger",
+      "connection": "finvo-api-key",
+      "webhook": "finvo-webhook",
+      "path": "modules/triggers/watchStockInstant.imljson"
+    },
+    {
+      "name": "watchNewInvoicesPolling",
+      "label": "Watch New Invoices (Polling)",
+      "description": "Polls Finvo at scheduled intervals for newly issued invoices.",
+      "type": "trigger",
+      "connection": "finvo-api-key",
+      "path": "modules/triggers/watchNewInvoicesPolling.imljson"
+    },
+    {
+      "name": "createEcommerceOrderInvoice",
+      "label": "Create an E-commerce Order Invoice (Idempotent)",
+      "description": "Idempotently creates an invoice from an e-commerce order (Shopify, WooCommerce, Allegro, BaseLinker, Stripe, Custom) with automatic gross/net price calculation, EU OSS support, client matching, KSeF submission, and email dispatch.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/createEcommerceOrderInvoice.imljson"
+    },
+    {
+      "name": "createEcommerceOrderRefund",
+      "label": "Create a Refund / Correction Invoice (KOR)",
+      "description": "Idempotently creates a full or partial Correction Invoice (KOR) for an existing e-commerce order invoice.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/createEcommerceOrderRefund.imljson"
+    },
+    {
+      "name": "createInvoice",
+      "label": "Create a Sales Invoice",
+      "description": "Creates a standard sales invoice (VAT, Proforma, Advance, Margin) with custom line items.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/createInvoice.imljson"
+    },
+    {
+      "name": "downloadInvoicePdf",
+      "label": "Download an Invoice PDF",
+      "description": "Downloads the binary PDF file of an invoice so it can be attached to Gmail, uploaded to Google Drive, or sent to Slack.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/downloadInvoicePdf.imljson"
+    },
+    {
+      "name": "sendInvoiceToKsef",
+      "label": "Send an Invoice to KSeF",
+      "description": "Submits an invoice to the Polish National e-Invoicing System (KSeF 2.0).",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/sendInvoiceToKsef.imljson"
+    },
+    {
+      "name": "sendInvoiceEmail",
+      "label": "Send an Invoice by Email",
+      "description": "Sends an invoice PDF to the buyer or custom email recipients directly from Finvo.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/sendInvoiceEmail.imljson"
+    },
+    {
+      "name": "changeInvoiceStatus",
+      "label": "Change an Invoice Status",
+      "description": "Updates the status of an existing invoice (e.g. draft, issued, sent, paid, partially_paid, overdue, cancelled).",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/changeInvoiceStatus.imljson"
+    },
+    {
+      "name": "createOrUpdateClient",
+      "label": "Create a Client",
+      "description": "Creates a new client (contractor) in Finvo.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/createOrUpdateClient.imljson"
+    },
+    {
+      "name": "lookupCompanyByNip",
+      "label": "Lookup Company by NIP (GUS / White List KAS)",
+      "description": "Looks up Polish company registry data in GUS REGON and verifies VAT status and bank accounts on the MF White List (Biała Lista KAS).",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/lookupCompanyByNip.imljson"
+    },
+    {
+      "name": "makeApiCall",
+      "label": "Make an API Call",
+      "description": "Performs an arbitrary authorized HTTP request to the Finvo REST API.",
+      "type": "action",
+      "connection": "finvo-api-key",
+      "path": "modules/actions/makeApiCall.imljson"
+    },
+    {
+      "name": "searchInvoices",
+      "label": "Search Invoices",
+      "description": "Searches and filters invoices by query, status, kind, client, or issue date range.",
+      "type": "search",
+      "connection": "finvo-api-key",
+      "path": "modules/searches/searchInvoices.imljson"
+    },
+    {
+      "name": "searchClients",
+      "label": "Search Clients",
+      "description": "Searches contractors by name, NIP (Tax ID), email, or city.",
+      "type": "search",
+      "connection": "finvo-api-key",
+      "path": "modules/searches/searchClients.imljson"
+    },
+    {
+      "name": "searchProducts",
+      "label": "Search Products",
+      "description": "Searches products and services in the catalog by name, code/SKU, or EAN.",
+      "type": "search",
+      "connection": "finvo-api-key",
+      "path": "modules/searches/searchProducts.imljson"
+    }
+  ]
+}

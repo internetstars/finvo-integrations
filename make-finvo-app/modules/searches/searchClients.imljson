@@ -1,0 +1,74 @@
+{
+  "name": "searchClients",
+  "label": "Search Clients",
+  "description": "Searches clients (contractors) in Finvo by name, shortcut, NIP (Tax ID), or email.",
+  "type": "search",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/clients",
+    "method": "GET",
+    "qs": {
+      "name": "{{ifempty(parameters.search, undefined)}}",
+      "shortcut": "{{ifempty(parameters.shortcut, undefined)}}",
+      "tax_no": "{{ifempty(parameters.taxNo, undefined)}}",
+      "email": "{{ifempty(parameters.email, undefined)}}",
+      "per_page": "{{ifempty(parameters.limit, 50)}}"
+    },
+    "response": {
+      "iterate": "{{if(isArray(body.data), body.data, if(isArray(body.items), body.items, if(isArray(body), body, emptyarray)))}}",
+      "output": "{{item}}",
+      "limit": "{{parameters.limit}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "search",
+      "type": "text",
+      "label": "Client Name",
+      "required": false,
+      "help": "Case-insensitive partial match against client name."
+    },
+    {
+      "name": "shortcut",
+      "type": "text",
+      "label": "Client Shortcut",
+      "required": false
+    },
+    {
+      "name": "taxNo",
+      "type": "text",
+      "label": "Tax ID (NIP / EU VAT)",
+      "required": false
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "label": "Email Address",
+      "required": false
+    },
+    {
+      "name": "limit",
+      "type": "uinteger",
+      "label": "Limit",
+      "default": 50,
+      "required": true,
+      "help": "The maximum number of clients Make will return during one execution cycle (max 100 per page)."
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Client ID" },
+    { "name": "name", "type": "text", "label": "Client Name" },
+    { "name": "shortcut", "type": "text", "label": "Shortcut" },
+    { "name": "taxNo", "type": "text", "label": "Tax ID (NIP)" },
+    { "name": "regon", "type": "text", "label": "REGON" },
+    { "name": "krs", "type": "text", "label": "KRS" },
+    { "name": "email", "type": "text", "label": "Email" },
+    { "name": "phone", "type": "text", "label": "Phone" },
+    { "name": "street", "type": "text", "label": "Street" },
+    { "name": "postCode", "type": "text", "label": "Postal Code" },
+    { "name": "city", "type": "text", "label": "City" },
+    { "name": "country", "type": "text", "label": "Country" },
+    { "name": "isCompany", "type": "boolean", "label": "Is Company" },
+    { "name": "entityType", "type": "text", "label": "Entity Type" }
+  ]
+}

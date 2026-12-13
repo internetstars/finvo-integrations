@@ -1,0 +1,63 @@
+{
+  "name": "lookupCompanyByNip",
+  "label": "Lookup Company by NIP (GUS / White List KAS)",
+  "description": "Looks up a Polish company by its 10-digit NIP in CEIDG v3, KRS Open API, GUS BIR 1.1, and the Ministry of Finance VAT White List (Biała Lista Podatników VAT KAS).",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/clients/lookup/nip/{{parameters.nip}}",
+    "method": "GET",
+    "qs": {
+      "auto_create": "{{ifempty(parameters.autoCreate, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "nip",
+      "type": "text",
+      "label": "Polish NIP (Tax ID)",
+      "required": true,
+      "validate": {
+        "pattern": "^[0-9]{10}$"
+      },
+      "help": "10-digit Polish NIP without dashes or spaces (e.g. `5261040828`)."
+    },
+    {
+      "name": "autoCreate",
+      "type": "boolean",
+      "label": "Auto-Create Client in Finvo?",
+      "default": false,
+      "required": false
+    }
+  ],
+  "interface": [
+    { "name": "name", "type": "text", "label": "Company Name" },
+    { "name": "taxNo", "type": "text", "label": "Tax ID (NIP)" },
+    { "name": "nip", "type": "text", "label": "NIP" },
+    { "name": "regon", "type": "text", "label": "REGON" },
+    { "name": "krs", "type": "text", "label": "KRS" },
+    { "name": "legalForm", "type": "text", "label": "Legal Form" },
+    { "name": "street", "type": "text", "label": "Street" },
+    { "name": "postCode", "type": "text", "label": "Postal Code" },
+    { "name": "city", "type": "text", "label": "City" },
+    { "name": "country", "type": "text", "label": "Country" },
+    { "name": "fullAddress", "type": "text", "label": "Full Address" },
+    { "name": "statusVat", "type": "text", "label": "VAT Status (Czynny / Zwolniony / Niezarejestrowany)" },
+    { "name": "vatStatus", "type": "text", "label": "VAT Status (Alias)" },
+    {
+      "name": "accountNumbers",
+      "type": "array",
+      "label": "Verified Bank Accounts (KAS White List)",
+      "spec": { "type": "text" }
+    },
+    {
+      "name": "sources",
+      "type": "array",
+      "label": "Registry Sources",
+      "spec": { "type": "text" }
+    }
+  ]
+}

@@ -1,0 +1,358 @@
+{
+  "name": "createEcommerceOrderInvoice",
+  "label": "Create an E-commerce Order Invoice (Idempotent)",
+  "description": "Idempotently creates an invoice from an e-commerce order (WooCommerce, Shopify, Magento 2, Allegro, BaseLinker, PrestaShop, Shoper, Stripe, Make, Zapier) with gross/net conversion, EU OSS (WSTO_EE) support, client matching, SKU matching, and optional warehouse stock deduction.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/integrations/orders/invoice",
+    "method": "POST",
+    "body": {
+      "externalSource": "{{parameters.externalSource}}",
+      "externalId": "{{parameters.externalId}}",
+      "externalOrderNumber": "{{ifempty(parameters.externalOrderNumber, undefined)}}",
+      "externalUrl": "{{ifempty(parameters.externalUrl, undefined)}}",
+      "kind": "{{upper(ifempty(parameters.kind, 'VAT'))}}",
+      "status": "{{upper(ifempty(parameters.status, undefined))}}",
+      "issueDate": "{{ifempty(parameters.issueDate, undefined)}}",
+      "sellDate": "{{ifempty(parameters.sellDate, undefined)}}",
+      "paymentTo": "{{ifempty(parameters.paymentTo, undefined)}}",
+      "paymentMethod": "{{upper(ifempty(parameters.paymentMethod, undefined))}}",
+      "currency": "{{ifempty(parameters.currency, 'PLN')}}",
+      "exchangeRate": "{{ifempty(parameters.exchangeRate, undefined)}}",
+      "paidAmount": "{{ifempty(parameters.paidAmount, undefined)}}",
+      "fromInvoiceId": "{{ifempty(parameters.fromInvoiceId, undefined)}}",
+      "useOss": "{{ifempty(parameters.useOss, false)}}",
+      "autoDetectOss": "{{ifempty(parameters.autoDetectOss, true)}}",
+      "buyer": "{{parameters.buyer}}",
+      "recipient": "{{ifempty(parameters.recipient, undefined)}}",
+      "items": "{{parameters.items}}",
+      "shipping": "{{ifempty(parameters.shipping, undefined)}}",
+      "notes": "{{ifempty(parameters.notes, undefined)}}",
+      "options": "{{ifempty(parameters.options, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "externalSource",
+      "type": "select",
+      "label": "External E-commerce Source",
+      "required": true,
+      "default": "make",
+      "options": [
+        { "label": "WooCommerce", "value": "woocommerce" },
+        { "label": "Shopify", "value": "shopify" },
+        { "label": "Allegro", "value": "allegro" },
+        { "label": "BaseLinker", "value": "baselinker" },
+        { "label": "PrestaShop", "value": "prestashop" },
+        { "label": "Magento 2 / Adobe Commerce", "value": "magento" },
+        { "label": "Shoper", "value": "shoper" },
+        { "label": "Stripe", "value": "stripe" },
+        { "label": "PayU / Przelewy24 / Tpay", "value": "payment_gateway" },
+        { "label": "Make.com Automation", "value": "make" },
+        { "label": "Zapier Automation", "value": "zapier" },
+        { "label": "Custom Store / CRM", "value": "custom" }
+      ],
+      "help": "Platform where the order originated. Used with External Order ID for idempotency."
+    },
+    {
+      "name": "externalId",
+      "type": "text",
+      "label": "External Order ID",
+      "required": true,
+      "help": "Unique order identifier in the source platform (e.g. Shopify Order ID `582910492` or WooCommerce Order ID `1042`). Prevents duplicate invoices on webhook retries."
+    },
+    {
+      "name": "externalOrderNumber",
+      "type": "text",
+      "label": "External Order Number (Human-readable)",
+      "required": false,
+      "help": "Human-readable order number printed on the invoice (e.g. `#1042` or `ZAM/2026/05`)."
+    },
+    {
+      "name": "externalUrl",
+      "type": "text",
+      "label": "External Order URL (Optional)",
+      "required": false
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "label": "Document Kind",
+      "required": false,
+      "default": "VAT",
+      "options": [
+        { "label": "VAT Invoice (Faktura VAT)", "value": "VAT" },
+        { "label": "Proforma Invoice (Proforma)", "value": "PROFORMA" },
+        { "label": "Receipt (Paragon)", "value": "RECEIPT" },
+        { "label": "Advance Invoice (Faktura Zaliczkowa)", "value": "ADVANCE" },
+        { "label": "Margin Invoice (Faktura Marża)", "value": "VAT_MARGIN" }
+      ]
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Initial Invoice Status",
+      "required": false,
+      "default": "PAID",
+      "options": [
+        { "label": "Paid (Opłacona)", "value": "PAID" },
+        { "label": "Issued (Wystawiona)", "value": "ISSUED" },
+        { "label": "Partially Paid (Częściowo opłacona)", "value": "PARTIAL" },
+        { "label": "Draft (Szkic)", "value": "DRAFT" }
+      ]
+    },
+    {
+      "name": "currency",
+      "type": "text",
+      "label": "Currency (ISO 4217)",
+      "required": false,
+      "default": "PLN",
+      "help": "Three-letter currency code, e.g. `PLN`, `EUR`, `USD`, `GBP`, `CZK`."
+    },
+    {
+      "name": "exchangeRate",
+      "type": "number",
+      "label": "Custom Exchange Rate (Optional)",
+      "required": false,
+      "help": "Leave empty to automatically fetch the official NBP Table A exchange rate from the last business day preceding the sale date."
+    },
+    {
+      "name": "paidAmount",
+      "type": "number",
+      "label": "Paid Amount (Gross)",
+      "required": false,
+      "help": "Amount already paid by the customer."
+    },
+    {
+      "name": "fromInvoiceId",
+      "type": "text",
+      "label": "Linked Proforma / Advance Invoice ID (Optional)",
+      "required": false
+    },
+    {
+      "name": "paymentMethod",
+      "type": "select",
+      "label": "Payment Method",
+      "required": false,
+      "default": "ONLINE",
+      "options": [
+        { "label": "Online Payment (PayU / P24 / Stripe)", "value": "ONLINE" },
+        { "label": "BLIK", "value": "BLIK" },
+        { "label": "Bank Transfer (Przelew)", "value": "TRANSFER" },
+        { "label": "Payment Card (Karta płatnicza)", "value": "CARD" },
+        { "label": "Cash (Gotówka)", "value": "CASH" },
+        { "label": "Cash on Delivery (Pobranie / COD)", "value": "COD" }
+      ]
+    },
+    {
+      "name": "issueDate",
+      "type": "date",
+      "label": "Issue Date",
+      "required": false,
+      "help": "Invoice issue date (YYYY-MM-DD). Defaults to today."
+    },
+    {
+      "name": "sellDate",
+      "type": "date",
+      "label": "Sale Date",
+      "required": false,
+      "help": "Date of sale / order fulfillment (YYYY-MM-DD). Defaults to today."
+    },
+    {
+      "name": "paymentTo",
+      "type": "date",
+      "label": "Payment Due Date",
+      "required": false,
+      "help": "Payment deadline (YYYY-MM-DD)."
+    },
+    {
+      "name": "buyer",
+      "type": "collection",
+      "label": "Buyer Details",
+      "required": true,
+      "spec": [
+        { "name": "name", "type": "text", "label": "Buyer Full Name or Company Name", "required": false },
+        { "name": "firstName", "type": "text", "label": "First Name (Fallback if Name omitted)", "required": false },
+        { "name": "lastName", "type": "text", "label": "Last Name (Fallback if Name omitted)", "required": false },
+        {
+          "name": "taxNo",
+          "type": "text",
+          "label": "Tax ID / NIP / EU VAT Number",
+          "required": false,
+          "help": "Leave empty for B2C consumer orders. Provide NIP/EU VAT for B2B invoices."
+        },
+        { "name": "email", "type": "email", "label": "Buyer Email Address", "required": false },
+        { "name": "phone", "type": "text", "label": "Phone Number", "required": false },
+        { "name": "street", "type": "text", "label": "Street and Building Number", "required": false },
+        { "name": "postCode", "type": "text", "label": "Postal Code", "required": false },
+        { "name": "city", "type": "text", "label": "City", "required": false },
+        {
+          "name": "country",
+          "type": "text",
+          "label": "Country Code (ISO 2-letter)",
+          "default": "PL",
+          "required": false,
+          "help": "Two-letter country code, e.g. `PL`, `DE`, `FR`, `CZ`, `GB`."
+        },
+        { "name": "isCompany", "type": "boolean", "label": "Is B2B Company?", "required": false },
+        { "name": "externalCustomerId", "type": "text", "label": "External Customer ID", "required": false }
+      ]
+    },
+    {
+      "name": "recipient",
+      "type": "collection",
+      "label": "Delivery Recipient Details (Optional, if different from Buyer)",
+      "required": false,
+      "spec": [
+        { "name": "name", "type": "text", "label": "Recipient Name", "required": false },
+        { "name": "street", "type": "text", "label": "Street", "required": false },
+        { "name": "postCode", "type": "text", "label": "Postal Code", "required": false },
+        { "name": "city", "type": "text", "label": "City", "required": false },
+        { "name": "country", "type": "text", "label": "Country Code (ISO 2-letter)", "required": false }
+      ]
+    },
+    {
+      "name": "items",
+      "type": "array",
+      "label": "Order Line Items",
+      "required": true,
+      "spec": {
+        "type": "collection",
+        "label": "Line Item",
+        "spec": [
+          { "name": "name", "type": "text", "label": "Product / Service Name", "required": true },
+          { "name": "sku", "type": "text", "label": "SKU / Product Code", "required": false },
+          { "name": "ean", "type": "text", "label": "EAN / Barcode", "required": false },
+          { "name": "quantity", "type": "number", "label": "Quantity", "required": true, "default": 1 },
+          { "name": "unit", "type": "text", "label": "Unit of Measure", "required": false, "default": "szt." },
+          {
+            "name": "unitPriceGross",
+            "type": "number",
+            "label": "Unit Price Gross (Brutto)",
+            "required": false,
+            "help": "Recommended for e-commerce orders: provide unit gross price and Finvo will back-calculate net and VAT without rounding drift."
+          },
+          { "name": "totalPriceGross", "type": "number", "label": "Line Total Gross (Optional)", "required": false },
+          {
+            "name": "priceNet",
+            "type": "number",
+            "label": "Unit Price Net (Netto)",
+            "required": false,
+            "help": "Used if Unit Price Gross is not provided."
+          },
+          { "name": "tax", "type": "number", "label": "VAT Rate (%)", "required": false, "default": 23 },
+          { "name": "taxType", "type": "text", "label": "Special VAT Type (ZW / NP / OO / WDT / EX)", "required": false },
+          { "name": "discountAmountGross", "type": "number", "label": "Discount Amount Gross", "required": false },
+          { "name": "gtuCode", "type": "text", "label": "GTU Code (GTU_01..GTU_13)", "required": false }
+        ]
+      }
+    },
+    {
+      "name": "shipping",
+      "type": "collection",
+      "label": "Shipping / Delivery Cost (Optional)",
+      "required": false,
+      "spec": [
+        { "name": "name", "type": "text", "label": "Shipping Method Name", "default": "Koszt dostawy", "required": false },
+        { "name": "priceGross", "type": "number", "label": "Shipping Price Gross (Brutto)", "required": false },
+        { "name": "priceNet", "type": "number", "label": "Shipping Price Net (Netto)", "required": false },
+        { "name": "tax", "type": "number", "label": "Shipping VAT Rate (%)", "default": 23, "required": false },
+        { "name": "taxType", "type": "text", "label": "Special VAT Type (Optional)", "required": false }
+      ]
+    },
+    {
+      "name": "useOss",
+      "type": "boolean",
+      "label": "Force EU VAT OSS (WSTO_EE)?",
+      "required": false,
+      "default": false
+    },
+    {
+      "name": "autoDetectOss",
+      "type": "boolean",
+      "label": "Auto-Detect EU B2C OSS (WSTO_EE)?",
+      "required": false,
+      "default": true,
+      "help": "Automatically applies WSTO_EE procedure for EU B2C distance sales outside PL."
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "label": "Invoice Notes / Remarks",
+      "required": false
+    },
+    {
+      "name": "options",
+      "type": "collection",
+      "label": "Integration Options & Templates",
+      "required": false,
+      "spec": [
+        {
+          "name": "templateId",
+          "type": "select",
+          "label": "Invoice Template",
+          "options": "rpc://rpcListTemplates",
+          "required": false
+        },
+        {
+          "name": "bankAccountId",
+          "type": "select",
+          "label": "Bank Account on Invoice",
+          "options": "rpc://rpcListBankAccounts",
+          "required": false
+        },
+        {
+          "name": "autoCreateClient",
+          "type": "boolean",
+          "label": "Save / Match Buyer in Finvo Clients Directory",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "autoMatchProductsBySku",
+          "type": "boolean",
+          "label": "Auto-Match Products by SKU",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "b2cWithoutNipAsFp",
+          "type": "boolean",
+          "label": "Mark B2C Without NIP as FP (Faktura do Paragonu)",
+          "default": false,
+          "required": false
+        },
+        {
+          "name": "deductWarehouseStock",
+          "type": "boolean",
+          "label": "Deduct Warehouse Stock (Generate WZ)",
+          "default": false,
+          "required": false
+        }
+      ]
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Invoice ID" },
+    { "name": "number", "type": "text", "label": "Invoice Number" },
+    { "name": "kind", "type": "text", "label": "Invoice Kind" },
+    { "name": "status", "type": "text", "label": "Status" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceTax", "type": "number", "label": "Price Tax (VAT)" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "currency", "type": "text", "label": "Currency" },
+    { "name": "oid", "type": "text", "label": "Order ID (OID)" },
+    { "name": "externalSource", "type": "text", "label": "External Source" },
+    { "name": "externalId", "type": "text", "label": "External Order ID" },
+    { "name": "fromInvoiceId", "type": "text", "label": "Linked Proforma ID" },
+    { "name": "idempotent", "type": "boolean", "label": "Idempotent Replay" },
+    { "name": "idempotentReplay", "type": "boolean", "label": "Idempotent Replay (Alias)" },
+    { "name": "downloadPdfUrl", "type": "text", "label": "PDF Download Path" },
+    { "name": "publicPdfUrl", "type": "text", "label": "Public PDF URL" },
+    { "name": "ksefStatus", "type": "text", "label": "KSeF Status" }
+  ]
+}

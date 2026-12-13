@@ -1,0 +1,294 @@
+{
+  "name": "createInvoice",
+  "label": "Create a Sales Invoice",
+  "description": "Creates a standard sales invoice (VAT, Proforma, Advance, Margin) in Finvo.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices",
+    "method": "POST",
+    "body": {
+      "kind": "{{upper(ifempty(parameters.kind, 'VAT'))}}",
+      "status": "{{upper(ifempty(parameters.status, 'ISSUED'))}}",
+      "issueDate": "{{ifempty(parameters.issueDate, formatDate(now, 'YYYY-MM-DD'))}}",
+      "sellDate": "{{ifempty(parameters.sellDate, formatDate(now, 'YYYY-MM-DD'))}}",
+      "paymentTo": "{{ifempty(parameters.paymentTo, undefined)}}",
+      "paymentMethod": "{{upper(ifempty(parameters.paymentMethod, 'TRANSFER'))}}",
+      "currency": "{{ifempty(parameters.currency, 'PLN')}}",
+      "clientId": "{{ifempty(parameters.clientId, undefined)}}",
+      "buyerName": "{{parameters.buyerName}}",
+      "buyerTaxNo": "{{ifempty(parameters.buyerTaxNo, undefined)}}",
+      "buyerEmail": "{{ifempty(parameters.buyerEmail, undefined)}}",
+      "buyerStreet": "{{ifempty(parameters.buyerStreet, undefined)}}",
+      "buyerPostCode": "{{ifempty(parameters.buyerPostCode, undefined)}}",
+      "buyerCity": "{{ifempty(parameters.buyerCity, undefined)}}",
+      "buyerCountry": "{{ifempty(parameters.buyerCountry, 'PL')}}",
+      "templateId": "{{ifempty(parameters.templateId, undefined)}}",
+      "bankAccountId": "{{ifempty(parameters.bankAccountId, undefined)}}",
+      "oid": "{{ifempty(parameters.oid, undefined)}}",
+      "splitPayment": "{{ifempty(parameters.splitPayment, undefined)}}",
+      "reverseCharge": "{{ifempty(parameters.reverseCharge, undefined)}}",
+      "notes": "{{ifempty(parameters.notes, undefined)}}",
+      "positions": "{{parameters.positions}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "kind",
+      "type": "select",
+      "label": "Invoice Kind",
+      "required": true,
+      "default": "VAT",
+      "options": [
+        { "label": "VAT Invoice (VAT)", "value": "VAT" },
+        { "label": "Proforma (PROFORMA)", "value": "PROFORMA" },
+        { "label": "Advance Invoice (ADVANCE)", "value": "ADVANCE" },
+        { "label": "Margin Invoice (VAT_MARGIN)", "value": "VAT_MARGIN" },
+        { "label": "Non-VAT Bill (BILL)", "value": "BILL" }
+      ]
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Status",
+      "required": false,
+      "default": "ISSUED",
+      "options": [
+        { "label": "Draft", "value": "DRAFT" },
+        { "label": "Issued", "value": "ISSUED" },
+        { "label": "Sent", "value": "SENT" },
+        { "label": "Paid", "value": "PAID" }
+      ]
+    },
+    {
+      "name": "clientId",
+      "type": "text",
+      "label": "Existing Client ID (Optional)",
+      "required": false
+    },
+    {
+      "name": "buyerName",
+      "type": "text",
+      "label": "Buyer Name",
+      "required": true
+    },
+    {
+      "name": "buyerTaxNo",
+      "type": "text",
+      "label": "Buyer Tax ID (NIP / EU VAT)",
+      "required": false
+    },
+    {
+      "name": "buyerEmail",
+      "type": "email",
+      "label": "Buyer Email",
+      "required": false
+    },
+    {
+      "name": "buyerStreet",
+      "type": "text",
+      "label": "Buyer Street",
+      "required": false
+    },
+    {
+      "name": "buyerPostCode",
+      "type": "text",
+      "label": "Buyer Postal Code",
+      "required": false
+    },
+    {
+      "name": "buyerCity",
+      "type": "text",
+      "label": "Buyer City",
+      "required": false
+    },
+    {
+      "name": "buyerCountry",
+      "type": "text",
+      "label": "Buyer Country Code",
+      "default": "PL",
+      "required": false
+    },
+    {
+      "name": "issueDate",
+      "type": "date",
+      "label": "Issue Date (YYYY-MM-DD)",
+      "required": false
+    },
+    {
+      "name": "sellDate",
+      "type": "date",
+      "label": "Sale Date (YYYY-MM-DD)",
+      "required": false
+    },
+    {
+      "name": "paymentTo",
+      "type": "date",
+      "label": "Payment Due Date (YYYY-MM-DD)",
+      "required": false
+    },
+    {
+      "name": "paymentMethod",
+      "type": "select",
+      "label": "Payment Method",
+      "default": "TRANSFER",
+      "required": false,
+      "options": [
+        { "label": "Bank Transfer", "value": "TRANSFER" },
+        { "label": "Cash", "value": "CASH" },
+        { "label": "Payment Card", "value": "CARD" },
+        { "label": "Online Payment", "value": "ONLINE" },
+        { "label": "Split Payment (MPP)", "value": "SPLIT_PAYMENT" }
+      ]
+    },
+    {
+      "name": "currency",
+      "type": "text",
+      "label": "Currency",
+      "default": "PLN",
+      "required": false
+    },
+    {
+      "name": "templateId",
+      "type": "select",
+      "label": "Invoice Template",
+      "options": "rpc://rpcListTemplates",
+      "required": false
+    },
+    {
+      "name": "bankAccountId",
+      "type": "select",
+      "label": "Bank Account",
+      "options": "rpc://rpcListBankAccounts",
+      "required": false
+    },
+    {
+      "name": "oid",
+      "type": "text",
+      "label": "Order ID / Reference (OID)",
+      "required": false
+    },
+    {
+      "name": "splitPayment",
+      "type": "boolean",
+      "label": "Split Payment (MPP)",
+      "required": false
+    },
+    {
+      "name": "reverseCharge",
+      "type": "boolean",
+      "label": "Reverse Charge (Odwrotne obciążenie)",
+      "required": false
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "label": "Notes",
+      "required": false
+    },
+    {
+      "name": "positions",
+      "type": "array",
+      "label": "Invoice Positions",
+      "required": true,
+      "spec": {
+        "type": "collection",
+        "label": "Position",
+        "spec": [
+          {
+            "name": "productId",
+            "type": "text",
+            "label": "Catalog Product ID (Optional)",
+            "required": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "label": "Item / Service Name",
+            "required": true
+          },
+          {
+            "name": "quantity",
+            "type": "number",
+            "label": "Quantity",
+            "default": 1,
+            "required": true
+          },
+          {
+            "name": "unit",
+            "type": "text",
+            "label": "Unit",
+            "default": "szt.",
+            "required": false
+          },
+          {
+            "name": "priceNet",
+            "type": "number",
+            "label": "Unit Price Net",
+            "required": true
+          },
+          {
+            "name": "priceGross",
+            "type": "number",
+            "label": "Unit Price Gross (Optional)",
+            "required": false
+          },
+          {
+            "name": "tax",
+            "type": "number",
+            "label": "VAT Rate (%)",
+            "default": 23,
+            "required": true
+          },
+          {
+            "name": "taxType",
+            "type": "select",
+            "label": "Special VAT Type (Optional)",
+            "required": false,
+            "options": [
+              { "label": "ZW (Exempt)", "value": "ZW" },
+              { "label": "NP (Not subject)", "value": "NP" },
+              { "label": "OO (Reverse charge)", "value": "OO" },
+              { "label": "WDT (Intra-EU supply)", "value": "WDT" },
+              { "label": "EX (Export)", "value": "EX" },
+              { "label": "NP2 (Art. 100)", "value": "NP2" }
+            ]
+          },
+          {
+            "name": "gtuCode",
+            "type": "text",
+            "label": "GTU Code (GTU_01..GTU_13)",
+            "required": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "label": "Position Description",
+            "required": false
+          }
+        ]
+      }
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Invoice ID" },
+    { "name": "number", "type": "text", "label": "Invoice Number" },
+    { "name": "kind", "type": "text", "label": "Kind" },
+    { "name": "status", "type": "text", "label": "Status" },
+    { "name": "issueDate", "type": "date", "label": "Issue Date" },
+    { "name": "sellDate", "type": "date", "label": "Sale Date" },
+    { "name": "paymentTo", "type": "date", "label": "Payment Due Date" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceTax", "type": "number", "label": "Price Tax (VAT)" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "paidAmount", "type": "number", "label": "Paid Amount" },
+    { "name": "amountDue", "type": "number", "label": "Amount Due" },
+    { "name": "currency", "type": "text", "label": "Currency" },
+    { "name": "buyerName", "type": "text", "label": "Buyer Name" },
+    { "name": "buyerTaxNo", "type": "text", "label": "Buyer Tax ID (NIP)" },
+    { "name": "token", "type": "text", "label": "Public Access Token" }
+  ]
+}

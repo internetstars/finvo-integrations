@@ -1,0 +1,69 @@
+{
+  "name": "changeInvoiceStatus",
+  "label": "Change an Invoice Status",
+  "description": "Updates the status of an existing invoice in Finvo.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices/{{parameters.invoiceId}}/change_status",
+    "method": "POST",
+    "body": {
+      "status": "{{upper(parameters.status)}}",
+      "paidAmount": "{{ifempty(parameters.paidAmount, undefined)}}",
+      "paidAt": "{{ifempty(parameters.paidAt, undefined)}}"
+    },
+    "response": {
+      "output": "{{if(body.data != null, body.data, body)}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Invoice ID",
+      "required": true
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "New Status",
+      "required": true,
+      "options": [
+        { "label": "Draft (Szkic)", "value": "DRAFT" },
+        { "label": "Issued (Wystawiona)", "value": "ISSUED" },
+        { "label": "Sent (Wysłana)", "value": "SENT" },
+        { "label": "Paid (Opłacona)", "value": "PAID" },
+        { "label": "Partially Paid (Częściowo opłacona)", "value": "PARTIAL" },
+        { "label": "Overdue (Przeterminowana)", "value": "OVERDUE" },
+        { "label": "Rejected (Odrzucona)", "value": "REJECTED" },
+        { "label": "Cancelled (Anulowana)", "value": "CANCELLED" }
+      ]
+    },
+    {
+      "name": "paidAmount",
+      "type": "number",
+      "label": "Paid Amount (Optional)",
+      "required": false,
+      "help": "Specify the amount paid when setting status to `PARTIAL` or `PAID`."
+    },
+    {
+      "name": "paidAt",
+      "type": "date",
+      "label": "Payment Date (Optional, YYYY-MM-DD)",
+      "required": false,
+      "help": "Optional payment date for `PAID` or `PARTIAL` status."
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Invoice ID" },
+    { "name": "number", "type": "text", "label": "Invoice Number" },
+    { "name": "status", "type": "text", "label": "Updated Status" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceTax", "type": "number", "label": "Price Tax (VAT)" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "paidAmount", "type": "number", "label": "Paid Amount" },
+    { "name": "paidAt", "type": "date", "label": "Paid At" },
+    { "name": "amountDue", "type": "number", "label": "Amount Due" },
+    { "name": "currency", "type": "text", "label": "Currency" }
+  ]
+}

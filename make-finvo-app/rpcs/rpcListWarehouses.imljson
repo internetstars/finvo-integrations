@@ -1,0 +1,11 @@
+{
+  "url": "/integrations/ping",
+  "method": "GET",
+  "response": {
+    "iterate": "{{ifempty(body.data.warehouses, body.warehouses)}}",
+    "output": {
+      "label": "{{item.name}} ({{ifempty(item.code, item.kind)}})",
+      "value": "{{item.id}}"
+    }
+  }
+}

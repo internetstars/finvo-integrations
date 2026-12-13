@@ -1,0 +1,87 @@
+{
+  "name": "Finvo: E-commerce Refund -> Correction Invoice (KOR) -> Email",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 1,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0, "name": "Incoming Store Refund Webhook" }
+      }
+    },
+    {
+      "id": 2,
+      "module": "finvo:createEcommerceOrderRefund",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "externalSource": "woocommerce",
+        "externalOrderId": "{{1.order_id}}",
+        "externalRefundId": "{{1.refund_id}}",
+        "isFullRefund": "{{ifempty(1.is_full_refund; true)}}",
+        "reason": "{{ifempty(1.reason; \"Zwrot zamówienia / Order refund\")}}",
+        "refundShippingGross": "{{1.refund_shipping_gross}}",
+        "refundedItems": "{{1.refunded_items}}"
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0, "name": "Create Idempotent Correction (KOR)" }
+      }
+    },
+    {
+      "id": 3,
+      "module": "finvo:downloadInvoicePdf",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "invoiceId": "{{2.id}}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0, "name": "Download Correction PDF" }
+      }
+    },
+    {
+      "id": 4,
+      "module": "finvo:sendInvoiceEmail",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": 1
+      },
+      "mapper": {
+        "invoiceId": "{{2.id}}",
+        "attachPdf": "true",
+        "subject": "Faktura korygująca {{2.number}} do faktury {{2.correctedInvoiceNumber}}",
+        "message": "W załączniku przesyłamy fakturę korygującą {{2.number}} (różnica brutto: {{2.correctionDiffGross}} {{2.currency}})."
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0, "name": "Email Correction PDF to Buyer" }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu2.make.com"
+  }
+}

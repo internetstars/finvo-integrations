@@ -1,0 +1,111 @@
+{
+  "name": "searchInvoices",
+  "label": "Search Invoices",
+  "description": "Searches and filters invoices by search query, status, kind, client ID, or issue date range.",
+  "type": "search",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "/invoices",
+    "method": "GET",
+    "qs": {
+      "search": "{{ifempty(parameters.search, undefined)}}",
+      "status": "{{ifempty(parameters.status, undefined)}}",
+      "kinds": "{{ifempty(parameters.kind, undefined)}}",
+      "client_id": "{{ifempty(parameters.clientId, undefined)}}",
+      "date_from": "{{ifempty(parameters.dateFrom, undefined)}}",
+      "date_to": "{{ifempty(parameters.dateTo, undefined)}}",
+      "per_page": "{{ifempty(parameters.limit, 50)}}"
+    },
+    "response": {
+      "iterate": "{{if(isArray(body.data), body.data, if(isArray(body.items), body.items, if(isArray(body), body, emptyarray)))}}",
+      "output": "{{item}}",
+      "limit": "{{parameters.limit}}"
+    }
+  },
+  "expect": [
+    {
+      "name": "search",
+      "type": "text",
+      "label": "Search Query",
+      "required": false,
+      "help": "Search by invoice number, buyer name, NIP, or OID."
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Status",
+      "required": false,
+      "options": [
+        { "label": "Draft", "value": "DRAFT" },
+        { "label": "Issued", "value": "ISSUED" },
+        { "label": "Sent", "value": "SENT" },
+        { "label": "Paid", "value": "PAID" },
+        { "label": "Partially Paid", "value": "PARTIAL" },
+        { "label": "Overdue", "value": "OVERDUE" },
+        { "label": "Rejected", "value": "REJECTED" },
+        { "label": "Cancelled", "value": "CANCELLED" }
+      ]
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "label": "Invoice Kind",
+      "required": false,
+      "options": [
+        { "label": "VAT Invoice (VAT)", "value": "VAT" },
+        { "label": "Proforma (PROFORMA)", "value": "PROFORMA" },
+        { "label": "Correction / KOR (CORRECTION)", "value": "CORRECTION" },
+        { "label": "Advance Invoice (ADVANCE)", "value": "ADVANCE" },
+        { "label": "Final Settlement (FINAL)", "value": "FINAL" },
+        { "label": "Margin Invoice (VAT_MARGIN)", "value": "VAT_MARGIN" },
+        { "label": "Non-VAT Bill (BILL)", "value": "BILL" }
+      ]
+    },
+    {
+      "name": "clientId",
+      "type": "text",
+      "label": "Client ID",
+      "required": false
+    },
+    {
+      "name": "dateFrom",
+      "type": "date",
+      "label": "Issue Date From (YYYY-MM-DD)",
+      "required": false
+    },
+    {
+      "name": "dateTo",
+      "type": "date",
+      "label": "Issue Date To (YYYY-MM-DD)",
+      "required": false
+    },
+    {
+      "name": "limit",
+      "type": "uinteger",
+      "label": "Limit",
+      "default": 50,
+      "required": true,
+      "help": "The maximum number of invoices Make will return during one execution cycle (max 100 per page)."
+    }
+  ],
+  "interface": [
+    { "name": "id", "type": "text", "label": "Invoice ID" },
+    { "name": "number", "type": "text", "label": "Invoice Number" },
+    { "name": "kind", "type": "text", "label": "Kind" },
+    { "name": "status", "type": "text", "label": "Status" },
+    { "name": "issueDate", "type": "date", "label": "Issue Date" },
+    { "name": "sellDate", "type": "date", "label": "Sale Date" },
+    { "name": "paymentTo", "type": "date", "label": "Payment Due Date" },
+    { "name": "buyerName", "type": "text", "label": "Buyer Name" },
+    { "name": "buyerTaxNo", "type": "text", "label": "Buyer Tax ID (NIP)" },
+    { "name": "priceNet", "type": "number", "label": "Price Net" },
+    { "name": "priceTax", "type": "number", "label": "Price Tax (VAT)" },
+    { "name": "priceGross", "type": "number", "label": "Price Gross" },
+    { "name": "paidAmount", "type": "number", "label": "Paid Amount" },
+    { "name": "amountDue", "type": "number", "label": "Amount Due" },
+    { "name": "currency", "type": "text", "label": "Currency" },
+    { "name": "ksefNumber", "type": "text", "label": "KSeF Number" },
+    { "name": "ksefStatus", "type": "text", "label": "KSeF Status" },
+    { "name": "oid", "type": "text", "label": "Order ID (OID)" }
+  ]
+}

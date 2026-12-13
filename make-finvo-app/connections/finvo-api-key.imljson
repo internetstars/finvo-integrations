@@ -1,0 +1,71 @@
+{
+  "communication": {
+    "url": "{{replace(ifempty(parameters.baseUrl, 'https://api.finvo.pl'), '/([/]api[/]v1)?[/]*$/i', '')}}/api/v1/integrations/ping",
+    "method": "GET",
+    "headers": {
+      "X-API-Key": "{{parameters.apiKey}}",
+      "x-company-id": "{{ifempty(parameters.companyId, undefined)}}",
+      "User-Agent": "FinvoMakeApp/1.0"
+    },
+    "response": {
+      "valid": "{{statusCode == 200}}",
+      "uid": "{{body.company.id}}",
+      "metadata": {
+        "type": "text",
+        "value": "{{body.company.name}} (NIP: {{body.company.taxNo}})"
+      },
+      "error": {
+        "message": "[{{statusCode}}] {{ifempty(body.message, 'Invalid Finvo API Key or Company ID')}}",
+        "401": {
+          "type": "InvalidAccessTokenError",
+          "message": "Unauthorized: Invalid or expired Finvo API Key ({{ifempty(body.message, statusCode)}})"
+        },
+        "403": {
+          "type": "RuntimeError",
+          "message": "Forbidden: Insufficient API Key scopes or company access denied ({{ifempty(body.message, statusCode)}})"
+        },
+        "429": {
+          "type": "RateLimitError",
+          "message": "Too Many Requests: Finvo API rate limit exceeded ({{ifempty(body.message, statusCode)}})"
+        },
+        "500": {
+          "type": "ConnectionError",
+          "message": "Finvo Server Error (500): {{ifempty(body.message, statusCode)}}"
+        }
+      }
+    },
+    "log": {
+      "sanitize": [
+        "request.headers.X-API-Key",
+        "request.headers.Authorization",
+        "request.body.secret",
+        "response.body.secret"
+      ]
+    }
+  },
+  "parameters": [
+    {
+      "name": "apiKey",
+      "type": "password",
+      "label": "API Key",
+      "required": true,
+      "help": "Enter your Finvo API Key (starting with `api_...`). You can generate it in Finvo -> Settings -> API Keys."
+    },
+    {
+      "name": "companyId",
+      "type": "text",
+      "label": "Company ID (Optional)",
+      "required": false,
+      "help": "Optional Company UUID if your API Key has access to multiple companies."
+    },
+    {
+      "name": "baseUrl",
+      "type": "text",
+      "label": "API Base URL",
+      "default": "https://api.finvo.pl",
+      "required": false,
+      "advanced": true,
+      "help": "Base URL of your Finvo instance (defaults to https://api.finvo.pl)."
+    }
+  ]
+}

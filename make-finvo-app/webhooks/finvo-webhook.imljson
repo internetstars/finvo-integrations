@@ -1,0 +1,64 @@
+{
+  "type": "web",
+  "connection": "finvo-api-key",
+  "parameters": [
+    {
+      "name": "events",
+      "type": "select",
+      "label": "Events to Watch",
+      "multiple": true,
+      "required": true,
+      "options": "rpc://rpcListSupportedEvents",
+      "default": [
+        "invoice.created",
+        "invoice.paid",
+        "invoice.overdue",
+        "invoice.ksef_accepted",
+        "invoice.status_changed"
+      ],
+      "help": "Select one or more Finvo events that should trigger this webhook."
+    },
+    {
+      "name": "secret",
+      "type": "password",
+      "label": "Webhook Secret (Optional)",
+      "required": false,
+      "advanced": true,
+      "help": "Optional secret used by Finvo to sign webhook payloads with X-Webhook-Signature (HMAC-SHA256)."
+    }
+  ],
+  "attach": {
+    "url": "/webhooks",
+    "method": "POST",
+    "body": {
+      "url": "{{webhook.url}}",
+      "events": "{{parameters.events}}",
+      "secret": "{{ifempty(parameters.secret, undefined)}}",
+      "isActive": true
+    },
+    "response": {
+      "data": {
+        "externalHookId": "{{ifempty(body.data.id, body.id)}}",
+        "secret": "{{ifempty(body.data.secret, body.secret)}}"
+      }
+    }
+  },
+  "detach": {
+    "url": "/webhooks/{{webhook.externalHookId}}",
+    "method": "DELETE"
+  },
+  "communication": {
+    "response": {
+      "valid": "{{if(webhook.secret, rawBody != null && if(headers['x-webhook-signature'], headers['x-webhook-timestamp'] != null && headers['x-webhook-signature'] == ('t=' + headers['x-webhook-timestamp'] + ',v1=' + sha256(headers['x-webhook-timestamp'] + '.' + rawBody, 'hex', webhook.secret)), headers['x-webhook-signature-legacy'] != null && headers['x-webhook-signature-legacy'] == sha256(rawBody, 'hex', webhook.secret)), true)}}",
+      "output": "{{body}}"
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.X-API-Key",
+      "request.headers.Authorization",
+      "request.body.secret",
+      "response.body.secret"
+    ]
+  }
+}

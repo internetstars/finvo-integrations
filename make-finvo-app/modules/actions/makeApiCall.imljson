@@ -1,0 +1,83 @@
+{
+  "name": "makeApiCall",
+  "label": "Make an API Call",
+  "description": "Performs an arbitrary authorized HTTP call to the Finvo API.",
+  "type": "action",
+  "connection": "finvo-api-key",
+  "communication": {
+    "url": "{{replace(parameters.url, '/^\\/api\\/v1/', '')}}",
+    "method": "{{parameters.method}}",
+    "headers": "{{toCollection(parameters.headers, 'key', 'value')}}",
+    "qs": "{{toCollection(parameters.qs, 'key', 'value')}}",
+    "body": "{{ifempty(parameters.body, undefined)}}",
+    "response": {
+      "output": {
+        "statusCode": "{{statusCode}}",
+        "headers": "{{headers}}",
+        "body": "{{body}}"
+      }
+    }
+  },
+  "expect": [
+    {
+      "name": "url",
+      "type": "text",
+      "label": "URL",
+      "required": true,
+      "validate": {
+        "pattern": "^(\\/api\\/v1\\/|\\/).+"
+      },
+      "help": "Enter a path relative to `https://api.finvo.pl/api/v1`, e.g. `/invoices` or `/api/v1/invoices`."
+    },
+    {
+      "name": "method",
+      "type": "select",
+      "label": "Method",
+      "default": "GET",
+      "required": true,
+      "options": [
+        { "label": "GET", "value": "GET" },
+        { "label": "POST", "value": "POST" },
+        { "label": "PUT", "value": "PUT" },
+        { "label": "PATCH", "value": "PATCH" },
+        { "label": "DELETE", "value": "DELETE" }
+      ]
+    },
+    {
+      "name": "headers",
+      "type": "array",
+      "label": "Headers",
+      "spec": {
+        "type": "collection",
+        "spec": [
+          { "name": "key", "type": "text", "label": "Key" },
+          { "name": "value", "type": "text", "label": "Value" }
+        ]
+      },
+      "help": "Authentication headers (`X-API-Key` and `x-company-id`) are added automatically."
+    },
+    {
+      "name": "qs",
+      "type": "array",
+      "label": "Query String",
+      "spec": {
+        "type": "collection",
+        "spec": [
+          { "name": "key", "type": "text", "label": "Key" },
+          { "name": "value", "type": "text", "label": "Value" }
+        ]
+      }
+    },
+    {
+      "name": "body",
+      "type": "any",
+      "label": "Body",
+      "help": "JSON payload for POST, PUT, or PATCH requests."
+    }
+  ],
+  "interface": [
+    { "name": "statusCode", "type": "number", "label": "Status Code" },
+    { "name": "headers", "type": "collection", "label": "Response Headers" },
+    { "name": "body", "type": "any", "label": "Response Body" }
+  ]
+}

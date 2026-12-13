@@ -1,0 +1,91 @@
+.finvo-admin-panel .finvo-status-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.finvo-admin-panel .finvo-company-meta {
+  margin-top: 8px;
+}
+
+.finvo-admin-panel .finvo-muted {
+  color: #6c868e;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.finvo-admin-panel .finvo-links-row {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.finvo-admin-panel .finvo-order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.finvo-admin-panel .finvo-order-block {
+  border: 1px solid #dbe6e9;
+  border-radius: 4px;
+  padding: 12px;
+  background-color: #fafcfd;
+}
+
+.finvo-admin-panel .finvo-block-label {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #556b73;
+  margin-bottom: 6px;
+}
+
+.finvo-admin-panel .finvo-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.finvo-admin-panel .finvo-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.finvo-admin-panel .finvo-ksef-row {
+  margin-top: 8px;
+}
+
+.finvo-admin-panel .finvo-corrections-box {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #e5ecef;
+}
+
+.finvo-admin-panel .finvo-corrections-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.finvo-admin-panel .finvo-feedback {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.finvo-admin-panel .finvo-feedback-success {
+  background-color: #eef9f2;
+  border: 1px solid #b5e3c7;
+  color: #1e6b3a;
+}
+
+.finvo-admin-panel .finvo-feedback-error {
+  background-color: #fdf1f1;
+  border: 1px solid #f2bcbc;
+  color: #8f2424;
+}

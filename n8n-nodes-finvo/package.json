@@ -1,0 +1,55 @@
+{
+    "name":  "n8n-nodes-finvo",
+    "version":  "1.0.0",
+    "description":  "Official n8n community node for Finvo - Polish invoicing, KSeF 2.0 (FA(3)), AI OCR expenses, warehouse (WMS), and e-commerce automation.",
+    "keywords":  [
+                     "n8n-community-node-package",
+                     "n8n",
+                     "finvo",
+                     "faktury",
+                     "ksef",
+                     "invoicing",
+                     "accounting",
+                     "ecommerce",
+                     "poland"
+                 ],
+    "license":  "MIT",
+    "homepage":  "https://finvo.pl",
+    "author":  {
+                   "name":  "Finvo",
+                   "email":  "support@finvo.pl"
+               },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/internetstars/finvo-integrations.git",
+                       "directory":  "n8n-nodes-finvo"
+                   },
+    "main":  "dist/index.js",
+    "types":  "dist/index.d.ts",
+    "scripts":  {
+                    "build":  "tsc \u0026\u0026 node -e \"const fs=require(\u0027fs\u0027);fs.mkdirSync(\u0027dist/nodes/Finvo\u0027,{recursive:true});fs.copyFileSync(\u0027nodes/Finvo/finvo.svg\u0027,\u0027dist/nodes/Finvo/finvo.svg\u0027);\"",
+                    "lint":  "tsc --noEmit",
+                    "test":  "node test/verify-n8n-package.mjs"
+                },
+    "files":  [
+                  "dist"
+              ],
+    "n8n":  {
+                "n8nNodesApiVersion":  1,
+                "credentials":  [
+                                    "dist/credentials/FinvoApi.credentials.js"
+                                ],
+                "nodes":  [
+                              "dist/nodes/Finvo/Finvo.node.js",
+                              "dist/nodes/Finvo/FinvoTrigger.node.js"
+                          ]
+            },
+    "dependencies":  {
+
+                     },
+    "devDependencies":  {
+                            "@types/node":  "^22.10.0",
+                            "n8n-workflow":  "^1.70.0",
+                            "typescript":  "^5.7.0"
+                        }
+}

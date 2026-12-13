@@ -1,0 +1,11 @@
+{
+  "url": "/integrations/ping",
+  "method": "GET",
+  "response": {
+    "iterate": "{{ifempty(body.data.bankAccounts, body.bankAccounts)}}",
+    "output": {
+      "label": "{{item.name}} - {{item.accountNumber}} ({{item.currency}})",
+      "value": "{{item.id}}"
+    }
+  }
+}
