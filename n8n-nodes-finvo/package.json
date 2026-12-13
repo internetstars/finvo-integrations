@@ -1,6 +1,6 @@
 {
     "name":  "n8n-nodes-finvo",
-    "version":  "1.0.0",
+    "version":  "1.0.1",
     "description":  "Official n8n community node for Finvo - Polish invoicing, KSeF 2.0 (FA(3)), AI OCR expenses, warehouse (WMS), and e-commerce automation.",
     "keywords":  [
                      "n8n-community-node-package",
@@ -21,7 +21,7 @@
                },
     "repository":  {
                        "type":  "git",
-                       "url":  "https://github.com/internetstars/finvo-integrations.git",
+                       "url":  "git+https://github.com/internetstars/finvo-integrations.git",
                        "directory":  "n8n-nodes-finvo"
                    },
     "main":  "dist/index.js",
