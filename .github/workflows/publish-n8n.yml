@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'n8n-nodes-finvo/package.json'
+      - '.github/workflows/publish-n8n.yml'
 
 jobs:
   publish:
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
+      - run: npm --version
       - run: npm install
       - run: npm run lint
       - run: npm run build
